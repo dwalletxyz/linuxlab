@@ -1,0 +1,38 @@
+# Sample Hashes for Identification Practice
+# Format: HASH_TYPE | HASH_VALUE | PLAINTEXT (if known)
+# Use hash-identifier.sh to analyze these
+#
+# ── MD5 (32 hex chars) ──────────────────────────────────────────────────────
+MD5 | 5f4dcc3b5aa765d61d8327deb882cf99 | password
+MD5 | 098f6bcd4621d373cade4e832627b4f6 | test
+MD5 | d8578edf8458ce06fbc5bb76a58c5ca4 | qwerty
+MD5 | 21232f297a57a5a743894a0e4a801fc3 | admin
+MD5 | e10adc3949ba59abbe56e057f20f883e | 123456
+
+# ── SHA-1 (40 hex chars) ─────────────────────────────────────────────────────
+SHA1 | 5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8 | password
+SHA1 | a94a8fe5ccb19ba61c4c0873d391e987982fbbd3 | test
+SHA1 | b1b3773a05c0ed0176787a4f1574ff0075f7521e | qwerty
+SHA1 | d033e22ae348aeb5660fc2140aec35850c4da997 | admin
+
+# ── SHA-256 (64 hex chars) ───────────────────────────────────────────────────
+SHA256 | 5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8 | password
+SHA256 | 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 | test
+SHA256 | 65e84be33532fb784c48129675f9eff3a682b27168c0ea744b2cf58ee02337c5 | qwerty
+SHA256 | 8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918 | admin
+
+# ── SHA-512 (128 hex chars) ──────────────────────────────────────────────────
+SHA512 | b109f3bbbc244eb82441917ed06d618b9008dd09b3befd1b5e07394c706a8bb980b1d7785e5976ec049b46df5f1326af5a2ea6d103fd07c95385ffab0cacbc86 | password
+
+# ── RIPEMD-160 (40 hex chars) ────────────────────────────────────────────────
+RMD160 | 2c624232cdd221771294dfbb310acbc8d21dbc0d | password
+
+# ── Bitcoin Hash160 (SHA256 then RIPEMD160) ──────────────────────────────────
+# These are hypothetical pubkey hash examples
+HASH160 | 89abcdefabbaabbaabbaabbaabbaabbaabbaabba | (example pubkey hash)
+
+# ── Unknown — Can you identify these? ────────────────────────────────────────
+UNKNOWN | aabbcc112233 | ?
+UNKNOWN | 7c4a8d09ca3762af61e59520943dc26494f8941b | ?
+UNKNOWN | 1a79a4d60de6718e8e5b326e338ae533 | ?
+UNKNOWN | cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e | ?

@@ -1,0 +1,25 @@
+{
+  "user": "hakara",
+  "started": "",
+  "last_active": "",
+  "current_day": 1,
+  "days": {
+    "day-01": { "name": "Navigation", "status": "pending", "score": 0, "max": 10 },
+    "day-02": { "name": "File Operations", "status": "pending", "score": 0, "max": 10 },
+    "day-03": { "name": "Permissions", "status": "pending", "score": 0, "max": 10 },
+    "day-04": { "name": "Text Processing", "status": "pending", "score": 0, "max": 10 },
+    "day-05": { "name": "Processes", "status": "pending", "score": 0, "max": 10 },
+    "day-06": { "name": "Networking", "status": "pending", "score": 0, "max": 10 },
+    "day-07": { "name": "Scripting", "status": "pending", "score": 0, "max": 10 },
+    "day-08": { "name": "SSH & Transfers", "status": "pending", "score": 0, "max": 10 },
+    "day-09": { "name": "Web Tools", "status": "pending", "score": 0, "max": 10 },
+    "day-10": { "name": "Cryptography", "status": "pending", "score": 0, "max": 10 },
+    "day-11": { "name": "Binary Analysis", "status": "pending", "score": 0, "max": 10 },
+    "day-12": { "name": "Privilege Escalation", "status": "pending", "score": 0, "max": 10 },
+    "day-13": { "name": "Firewall", "status": "pending", "score": 0, "max": 10 },
+    "day-14": { "name": "Forensics", "status": "pending", "score": 0, "max": 10 }
+  },
+  "challenges_completed": [],
+  "total_score": 0,
+  "max_score": 140
+}
