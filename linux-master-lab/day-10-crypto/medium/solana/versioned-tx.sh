@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Solana Docs — Versioned Transactions (v0 format)
 # Manual construction of a Solana v0 transaction

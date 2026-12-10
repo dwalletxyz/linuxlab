@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Mastering Ethereum Ch.5 — EIP-712 Typed Data Signing
 # Structured data hashing and signing with domain separation
@@ -139,35 +140,44 @@ PYEOF
 echo ""
 
 # ─── Step 6: Sign with openssl ────────────────────────────────────────────────
-echo -e "${BOLD}  Step 6: Sign the EIP-712 hash with secp256k1 private key${NC}"
-echo -e "  Using openssl dgst -sha256 -sign (DER-encoded ECDSA signature)"
-echo -e "  Note: openssl signs SHA256(hash) here — in production Ethereum wallets"
-echo -e "  sign the 32-byte hash directly (no additional hashing) using secp256k1 lib"
+echo -e "${BOLD}  Step 6: Sign the raw 32-byte EIP-712 hash with secp256k1${NC}"
+echo -e "  Using openssl pkeyutl -sign -rawin: signs the 32-byte hash bytes directly,"
+echo -e "  exactly like an Ethereum wallet. There is NO extra digest —"
+echo -e "  openssl dgst -sha256 -sign would sign SHA256(hash) instead, which is wrong"
+echo -e "  for EIP-712 (the final hash is already the digest to be signed)."
 echo ""
 
-openssl dgst -sha256 -sign "$DIR/eip712-key.pem" \
-  -out "$DIR/eip712-sig.der" /tmp/eip712-hash.bin 2>/dev/null
-
-if [ $? -eq 0 ]; then
+if openssl pkeyutl -sign \
+  -inkey "$DIR/eip712-key.pem" \
+  -rawin \
+  -in /tmp/eip712-hash.bin \
+  -out "$DIR/eip712-sig.der" 2>/dev/null; then
     echo -e "  ${GREEN}✅ Signature created: $DIR/eip712-sig.der${NC}"
     SIG_HEX=$(xxd -p "$DIR/eip712-sig.der" | tr -d '\n')
     echo -e "  Signature (DER, hex): ${YELLOW}${SIG_HEX:0:64}...${NC}"
+    echo -e "  Signed input (32 bytes): the raw EIP-712 final hash, no pre-hashing"
 else
     echo -e "  ${RED}❌ Signing failed${NC}"
+    exit 1
 fi
 echo ""
 
 # ─── Step 7: Verify the signature ─────────────────────────────────────────────
-echo -e "${BOLD}  Step 7: Verify signature${NC}"
+echo -e "${BOLD}  Step 7: Verify signature against the raw hash${NC}"
 openssl ec -in "$DIR/eip712-key.pem" -pubout -out "$DIR/eip712-pub.pem" 2>/dev/null
 
-VERIFY_RESULT=$(openssl dgst -sha256 -verify "$DIR/eip712-pub.pem" \
-  -signature "$DIR/eip712-sig.der" /tmp/eip712-hash.bin 2>&1)
+VERIFY_RESULT=$(openssl pkeyutl -verify \
+  -pubin \
+  -inkey "$DIR/eip712-pub.pem" \
+  -sigfile "$DIR/eip712-sig.der" \
+  -rawin \
+  -in /tmp/eip712-hash.bin 2>&1 || true)
 
-if echo "$VERIFY_RESULT" | grep -q "Verified OK"; then
-    echo -e "  ${GREEN}✅ Signature verified successfully!${NC}"
+if echo "$VERIFY_RESULT" | grep -q "Signature Verified Successfully"; then
+    echo -e "  ${GREEN}✅ Signature verified against the raw EIP-712 hash!${NC}"
 else
     echo -e "  ${RED}❌ Verification failed: $VERIFY_RESULT${NC}"
+    exit 1
 fi
 echo ""
 echo -e "  ${GREEN}✅ EIP-712 typed data signing demo complete!${NC}"
@@ -177,4 +187,4 @@ echo -e "  • typeHash commits to the struct schema (prevents type confusion at
 echo -e "  • domainSeparator commits to the dApp and chain (prevents cross-app replay)"
 echo -e "  • 0x1901 prefix prevents the signed data from being a valid raw tx"
 echo -e "  • string and bytes fields are hashed with keccak256 before ABI encoding"
-echo -e "  • address fields are left-padded to 32 bytes (same as ABI calldata encoding)"
+echo -e "  • the wallet signs the 32-byte final hash DIRECTLY (pkeyutl -rawin), no SHA-256 pre-hash"

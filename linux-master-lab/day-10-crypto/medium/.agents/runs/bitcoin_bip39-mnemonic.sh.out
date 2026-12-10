@@ -1,0 +1,75 @@
+[H[2J[3J[0;36m[1m
+  ╔══════════════════════════════════════════╗
+  ║   BIP39 MNEMONIC DERIVATION DEMO         ║
+  ╚══════════════════════════════════════════╝
+[0m
+[0;36m  BIP39 Algorithm Overview:[0m
+  1. Generate N bits of entropy (128 bits → 12 words)
+  2. SHA256(entropy) → take first ENT/32 bits as checksum
+  3. Concatenate entropy + checksum bits
+  4. Split into groups of 11 bits (each = an index 0–2047)
+  5. Map each index to a word in the BIP39 wordlist
+
+[1m  Step 1: Generate 128-bit entropy[0m
+  Using openssl rand to generate 16 cryptographically secure random bytes
+  Entropy (hex, 128 bits): [1;33m073296a2501796afaed15b45244ddb98[0m
+
+[1m  Steps 2–5: SHA256 checksum → 11-bit chunking → word indices[0m
+  SHA256(entropy):       de79c9e3ddd987350501167b84780789f05e3a2f8f8f43a4f94d686c74065fb8
+  Checksum (first byte): 11011110  (we take the first 4 bits)
+
+  Entropy bits (128): 00000111001100101001011010100010010100000001... (128 bits)
+  Checksum bits (4):  1101
+  Combined bits (132): 00000111001100101001011010100010010100000001... (132 bits)
+
+  12 groups of 11 bits → 12 word indices:
+    Word  1: bits=00000111001  → index=  57  (0x039)
+    Word  2: bits=10010100101  → index=1189  (0x4a5)
+    Word  3: bits=10101000100  → index=1348  (0x544)
+    Word  4: bits=10100000001  → index=1281  (0x501)
+    Word  5: bits=01111001011  → index= 971  (0x3cb)
+    Word  6: bits=01010111110  → index= 702  (0x2be)
+    Word  7: bits=10111011010  → index=1498  (0x5da)
+    Word  8: bits=00101011011  → index= 347  (0x15b)
+    Word  9: bits=01000101001  → index= 553  (0x229)
+    Word 10: bits=00100010011  → index= 275  (0x113)
+    Word 11: bits=01110110111  → index= 951  (0x3b7)
+    Word 12: bits=00110001101  → index= 397  (0x18d)
+
+  Word mapping (using 10-word demo subset; indices 0–9 only):
+    Word  1: index   57 → [index 57 — requires full BIP39 wordlist]
+    Word  2: index 1189 → [index 1189 — requires full BIP39 wordlist]
+    Word  3: index 1348 → [index 1348 — requires full BIP39 wordlist]
+    Word  4: index 1281 → [index 1281 — requires full BIP39 wordlist]
+    Word  5: index  971 → [index 971 — requires full BIP39 wordlist]
+    Word  6: index  702 → [index 702 — requires full BIP39 wordlist]
+    Word  7: index 1498 → [index 1498 — requires full BIP39 wordlist]
+    Word  8: index  347 → [index 347 — requires full BIP39 wordlist]
+    Word  9: index  553 → [index 553 — requires full BIP39 wordlist]
+    Word 10: index  275 → [index 275 — requires full BIP39 wordlist]
+    Word 11: index  951 → [index 951 — requires full BIP39 wordlist]
+    Word 12: index  397 → [index 397 — requires full BIP39 wordlist]
+
+  NOTE: For a real 12-word mnemonic, download the full 2048-word wordlist from:
+  https://github.com/trezor/python-mnemonic/blob/master/src/mnemonic/wordlist/english.txt
+
+[1m  Step 6: PBKDF2-SHA512 seed derivation from mnemonic[0m
+  Using the well-known BIP39 test vector:
+  Mnemonic: [1;33mabandon abandon abandon abandon abandon abandon
+            abandon abandon abandon abandon abandon about[0m
+  Password: (empty)
+  Iterations: 2048  (defined by BIP39 spec)
+
+  PBKDF2-SHA512 seed (64 bytes = 128 hex chars):
+  5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc1
+  9a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4
+
+  ✅ Seed matches BIP39 official test vector!
+
+  [0;32m✅ BIP39 mnemonic derivation demo complete![0m
+
+  [0;36mKey takeaways:[0m
+  • 128-bit entropy → 12 words (each word encodes 11 bits)
+  • 4 checksum bits are appended before chunking (128+4=132 bits)
+  • PBKDF2-SHA512 with 2048 iterations converts the mnemonic to a seed
+  • The seed is then used as input to BIP32 HD wallet derivation

@@ -1,0 +1,61 @@
+[H[2J[3J[0;36m[1m
+  ╔══════════════════════════════════════════╗
+  ║   SOLANA SPL TOKEN PROGRAM DEMO          ║
+  ╚══════════════════════════════════════════╝
+[0m
+[0;36m  SPL Token Account Types:[0m
+  Solana has THREE kinds of accounts in the token ecosystem:
+    1. Mint account  — describes the token (supply, decimals, authority)
+    2. Token account — holds tokens for one owner (balance + ownership)
+    3. Wallet account — the user's SOL-holding system account
+
+  The Mint account is 82 bytes (Borsh serialized).
+
+[1m  Step 1: Generate mint authority keypair (ed25519)[0m
+  Mint authority pubkey: [1;33m1363b473a688ee3451ce95993f0bde59f5370f71a9e4b5ab25b871f186247aad[0m
+
+[1m  Step 2: SPL Token Mint account layout (82 bytes)[0m
+
+  Mint account field layout (Borsh serialization):
+
+  Offset  Bytes  Field                   Description
+  ------  -----  -----                   -----------
+  0       4      mint_authority tag       0x01000000 = Some, 0x00000000 = None
+  4       32     mint_authority pubkey    ed25519 public key (or zeros if None)
+  36      8      supply                  u64 little-endian (total tokens minted)
+  44      1      decimals                u8 (token divisibility, e.g. 6 = USDC)
+  45      1      is_initialized          bool (1 = initialized, 0 = uninitialized)
+  46      4      freeze_authority tag    COption discriminant
+  50      32     freeze_authority pubkey ed25519 public key (or zeros if None)
+  Total:  82 bytes
+
+  Binary Mint account layout (82 bytes = 164 hex chars):
+  010000001363b473a688ee3451ce95993f0bde59f5370f71a9e4b5ab25b871f186247aad0010a5d4e80000000601000000000000000000000000000000000000000000000000000000000000000000000000
+
+  Annotated breakdown:
+    [0:4]   01000000    mint_authority tag = 1 (Some)
+    [4:36]  1363b473a688ee3451ce95993f0bde59... mint_authority pubkey
+    [36:44] 0010a5d4e8000000  supply = 1,000,000,000,000
+    [44]    06                decimals = 6
+    [45]    01                is_initialized = True
+    [46:50] 00000000    freeze_authority tag = 0 (None)
+    [50:82] 00000000000000000000000000000000... freeze_authority pubkey (zeros = None)
+
+  Step 3: Deserialize Mint account data (simulate account read)
+
+  Deserialized fields:
+    mint_authority:     Some(1363b473a688ee34...)
+    supply:             1,000,000,000,000 raw units
+    supply (formatted): 1,000,000.00 tokens
+    decimals:           6
+    is_initialized:     True
+    freeze_authority:   None
+
+  [0;32m✅ SPL Token mint account demo complete![0m
+
+  [0;36mKey takeaways:[0m
+  • Mint accounts are 82 bytes — fixed size (no dynamic fields)
+  • COption uses a 4-byte Borsh discriminant (u32), not a 1-byte tag
+  • supply is in raw units; divide by 10^decimals for human-readable amount
+  • is_initialized must be true before the mint can be used
+  • Token accounts (not shown) hold per-wallet balances and are 165 bytes

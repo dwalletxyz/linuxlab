@@ -1,0 +1,82 @@
+[H[2J[3J[0;36m[1m
+  ╔══════════════════════════════════════════╗
+  ║   BITCOIN MERKLE TREE DEMO               ║
+  ╚══════════════════════════════════════════╝
+[0m
+[0;36m  Merkle Tree Concept:[0m
+  Each Bitcoin block header contains a Merkle root — a single 32-byte
+  hash that commits to ALL transactions in the block. This allows
+  lightweight clients (SPV) to verify a transaction is in a block
+  without downloading the entire block (only ~log2(N) hashes needed).
+
+[1m  Step 1: Transaction IDs (TXIDs)[0m
+  Each TXID is a double-SHA256 hash of a serialized transaction.
+  Bitcoin DISPLAYS TXIDs in reversed byte order (little-endian display)
+  but stores and processes them in natural byte order internally.
+
+  Using 5 hardcoded demo TXIDs (displayed in natural order):
+
+  TXID 0: ddccbbaaddccbbaaddccbbaaddccbbaa...
+  TXID 1: 44332211443322114433221144332211...
+  TXID 2: 88776655887766558877665588776655...
+  TXID 3: ccbbaa99ccbbaa99ccbbaa99ccbbaa99...
+  TXID 4: 00ffeedd00ffeedd00ffeedd00ffeedd...
+
+  Step 2: Build Merkle tree (double-SHA256 at each level)
+
+  IMPORTANT Bitcoin protocol rule (from Satoshi client):
+  When a level has an ODD number of nodes, duplicate the LAST node.
+  Warning: This was the source of CVE-2012-2459 (Merkle tree malleability).
+  A block with 2 identical TXIDs in certain positions could have the same
+  Merkle root as a different block — SPV clients must verify TXID uniqueness.
+
+  Level 0 (leaf layer — 5 nodes):
+    Node 0: aabbccddaabbccddaabbccddaabbccdd...
+    Node 1: 11223344112233441122334411223344...
+    Node 2: 55667788556677885566778855667788...
+    Node 3: 99aabbcc99aabbcc99aabbcc99aabbcc...
+    Node 4: ddeeff00ddeeff00ddeeff00ddeeff00...
+
+  ⚠  Odd node count — duplicating last node (CVE-2012-2459 concern)
+     Duplicated: ddeeff00ddeeff00ddeeff00ddeeff00...
+
+  Level 1 (3 nodes):
+    Node 0: b848364e57d18acd1fc47ca2eb46f3e902694b6f1c759422d629b55d31215527
+    Node 1: 94f482e7a33133b65fc8264ee7c242852a856a0c07faabc9e34c56fe9763750a
+    Node 2: 1a8d7b67833ca4673b129deb84eb844c469b3dd957f0a5600fa1c4ba630565f8
+
+  ⚠  Odd node count — duplicating last node (CVE-2012-2459 concern)
+     Duplicated: 1a8d7b67833ca4673b129deb84eb844c...
+
+  Level 2 (2 nodes):
+    Node 0: 7ed712814b3876463ae3a583777f2b7cd17fd8f8838e73eb5c81b5ff1ca37a9d
+    Node 1: fe766c04d834cd050976f729154cd64d0886910520382a7fd96844ebfcfe0297
+
+  Level 3 (1 node):
+    Node 0: dd37c8850d658b39db71aa00d1e8354c952c6070aebfcdc46d095de074bf9c73
+
+  MERKLE ROOT: dd37c8850d658b39db71aa00d1e8354c952c6070aebfcdc46d095de074bf9c73
+  Display:     739cbf74e05d096dc4cdbfae70602c954c35e8d100aa71db398b650d85c837dd  (reversed for block explorer)
+
+  Step 3: Merkle proof — proving TXID 2 is in the block
+
+  An SPV (Simplified Payment Verification) client can verify TXID 2
+  is committed to the Merkle root using only 3 sibling hashes (log2(5)≈3)
+  instead of downloading all 5 transactions.
+
+  Merkle Proof for TXID 2 (index 2):
+    1. Sibling of TXID 2 is TXID 3  → hash(TXID2 || TXID3) = parent
+    2. Sibling of that parent is hash(TXID0 || TXID1)
+    3. Sibling of that is hash(TXID4 || TXID4) [duplicated]
+    4. Combining all proves inclusion without revealing other TXIDs
+
+  This is the foundation of Bitcoin's light client (BIP37) and
+  compact block filters (BIP157/158) used by wallets today.
+
+  [0;32m✅ Merkle tree construction demo complete![0m
+
+  [0;36mKey takeaways:[0m
+  • Double-SHA256 is used at every step (not single SHA256)
+  • Odd leaf count → duplicate last leaf (Bitcoin protocol rule)
+  • Merkle proof size scales as O(log2 N) — only ~12 hashes for 4096 txs
+  • The Merkle root goes into the block header (commits to all transactions)

@@ -1,0 +1,61 @@
+[H[2J[3J[0;36m[1m
+  ╔══════════════════════════════════════════╗
+  ║   ETHEREUM ABI ENCODING DEMO             ║
+  ╚══════════════════════════════════════════╝
+[0m
+[0;36m  ABI (Application Binary Interface) Overview:[0m
+  ABI encoding defines how to serialize function calls into the binary
+  'calldata' that the EVM reads when a transaction targets a contract.
+  Structure: [4-byte selector] + [encoded arguments]
+
+  Selector = first 4 bytes of keccak256('functionName(type1,type2,...)')
+
+  Part 1: Static ABI encoding — transfer(address,uint256)
+
+  Function signature:  transfer(address,uint256)
+  keccak256(sig):      a9059cbb2ab09eb219583f4a59a5d0623ade346d962bcd4e46b11da047c9049b
+  Selector (4 bytes):  a9059cbb  ← this is the well-known ERC-20 selector
+
+  Arg 1 — address (20 bytes, left-padded to 32):
+    Raw:    ab8483f64d9c6d1ecf9b849ae677dd3315835cb2
+    Padded: 000000000000000000000000ab8483f64d9c6d1ecf9b849ae677dd3315835cb2
+
+  Arg 2 — uint256 (1000 × 10^18):
+    Value:  1000000000000000000000
+    Padded: 00000000000000000000000000000000000000000000003635c9adc5dea00000
+
+  Full calldata (68 bytes = 4 + 32 + 32):
+  a9059cbb000000000000000000000000ab8483f64d9c6d1ecf9b849ae677dd3315835cb200000000000000000000000000000000000000000000003635c9adc5dea00000
+
+  Annotated:
+    [a9059cbb]            ← function selector
+    [000000000000000000000000ab8483f64d9c6d1ecf9b849ae677dd3315835cb2] ← address (zero-padded)
+    [00000000000000000000000000000000000000000000003635c9adc5dea00000] ← uint256 amount
+
+  ✅ Calldata is exactly 68 bytes (4 + 32 + 32)
+
+  Part 2: Dynamic ABI encoding — setMessage(string)
+
+  Dynamic types (string, bytes, arrays) use a two-part encoding:
+    HEAD: a 32-byte OFFSET pointing to where the data lives in the TAIL
+    TAIL: the actual data (length + content, padded to 32-byte boundary)
+
+  Selector for setMessage(string): 368b8772
+
+  Message: 'Hello Ethereum'  (14 bytes)
+  Calldata breakdown:
+    [368b8772]                                 ← selector
+    [0000000000000000000000000000000000000000000000000000000000000020] ← offset=32 (head section)
+    [000000000000000000000000000000000000000000000000000000000000000e] ← string length=14
+    [48656c6c6f20457468657265756d000000000000000000000000000000000000] ← data + 18 zero padding bytes
+
+  Full calldata (100 bytes): 368b87720000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000e48656c6c6f20457468657265756d000000000000000000000000000000000000
+
+  [0;32m✅ ABI encoding demo complete![0m
+
+  [0;36mKey takeaways:[0m
+  • Selector = first 4 bytes of keccak256(canonical function signature)
+  • Static types (address, uint256, bool) always occupy exactly 32 bytes
+  • address is left-padded (zero bytes on LEFT) to 32 bytes
+  • Dynamic types use offset+length+data encoding in head/tail sections
+  • Calldata for transfer(address,uint256) is always 68 bytes (4+32+32)

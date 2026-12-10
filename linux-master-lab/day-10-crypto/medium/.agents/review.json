@@ -1,0 +1,10 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    "Missing #!/usr/bin/env bash and set -euo pipefail — All 11 scripts use #!/bin/bash and have no error-exit guard. Any failed openssl call, missing python3 import, or empty variable substitution will silently produce wrong output or partial results. Replace the shebang with #!/usr/bin/env bash and add set -euo pipefail on line 2 of every script.",
+    "EIP-712 double-hashing in eip712-sign.sh — openssl dgst -sha256 -sign applies SHA-256 to its input before ECDSA signing, so the script signs SHA256(EIP712_hash) instead of the raw EIP712_hash. Ethereum wallets sign the 32-byte hash directly. The round-trip verification passes because both sign and verify use the same wrong path, masking the error. Use openssl pkeyutl -sign with -rawin, or a Python secp256k1 binding such as coincurve.",
+    "hd-wallet.sh uses a fresh random key for the compressed pubkey step — Step 3 generates a new secp256k1 keypair unrelated to the BIP32 test-vector master key shown in steps 1 and 2. The printout labels it 'Demo compressed pubkey' with the master private key still visible two lines above, breaking narrative continuity. Either use a secp256k1 binding for real point multiplication, or add a clear note at the step heading (not buried in a Python comment) that the two are disconnected fragments.",
+    "Keystore JSON placeholder fields in keystore.sh — The output JSON contains literal strings for ciphertext and mac fields. The script already derives the scrypt key and generates the IV; completing AES-128-CTR encryption and computing keccak256(dk[16:32] || ciphertext) takes about 5 lines with pycryptodome. Without it, the MAC tamper-detection mechanism — the most security-relevant part of the keystore spec — is untestable from the script output."
+  ],
+  "reviewDoc": "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/medium/.agents/review.md"
+}

@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Solana Docs — Program Derived Addresses (PDAs)
 # Deterministic addresses derived from seeds + program ID

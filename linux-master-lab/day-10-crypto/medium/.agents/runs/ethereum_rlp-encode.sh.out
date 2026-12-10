@@ -1,0 +1,64 @@
+[H[2J[3J[0;36m[1m
+  ╔══════════════════════════════════════════╗
+  ║   ETHEREUM RLP ENCODING DEMO             ║
+  ╚══════════════════════════════════════════╝
+[0m
+[0;36m  RLP (Recursive Length Prefix) Overview:[0m
+  RLP is the ONLY encoding used throughout Ethereum for:
+  transactions, blocks, state trie nodes, receipts, and p2p messages.
+  It is simpler than protobuf/MessagePack — only two types: strings and lists.
+
+[1m  RLP Encoding Rules (Appendix B, Ethereum Yellow Paper):[0m
+  Rule 1: Single byte 0x00–0x7f → encode as itself
+  Rule 2: Short string (0–55 bytes) → 0x80+len, then data
+  Rule 3: Long string (>55 bytes) → 0xb7+len_of_len, then len, then data
+  Rule 4: Short list payload (≤55 bytes) → 0xc0+total_len, then encoded items
+  Rule 5: Long list payload (>55 bytes) → 0xf7+len_of_len, then len, then items
+
+  Step 1: RLP encoding rules demonstration
+
+  Rule 1 — single byte < 0x80:
+    rlp(0x01) = 01
+    rlp(0x7f) = 7f
+
+  Rule 2 — empty string and short strings:
+    rlp(b'')     = 80  (0x80 — empty string)
+    rlp('dog')   = 83646f67  (0x83 = 0x80+3, then 'dog')
+    rlp(0x80)    = 8180  (0x81 = short string of len 1)
+
+  Step 2: Encode a legacy Ethereum transaction (EIP-155, chainId=1)
+
+  Legacy tx fields: [nonce, gasPrice, gasLimit, to, value, data]
+  EIP-155 adds: [chainId, 0, 0]  to prevent cross-chain replay attacks
+
+  nonce:     (empty)              → int 0
+  gasPrice:  04a817c800           → 20,000,000,000 wei (20 Gwei)
+  gasLimit:  5208                 → 21,000
+  to:        d3cda913deb6f279967fc1f1f65f7f5f1b1e3f4c
+  value:     0de0b6b3a7640000    
+  data:      (empty)
+  chainId:   01                   → 1 (mainnet, EIP-155)
+  r, s:      (empty) ← EIP-155 uses 0,0 as placeholders before signing
+
+  RLP encoded transaction (45 bytes):
+  ec808504a817c80082520894d3cda913deb6f279967fc1f1f65f7f5f1b1e3f4c880de0b6b3a764000080018080
+
+  First byte 0xec: short list prefix → payload length = 44 bytes
+
+  Step 3: Transaction signing hash = keccak256(rlp_encoded_tx)
+  The private key signs this hash → produces r, s, v signature values
+
+  keccak256(RLP tx): 45b62aaa50b56f800f4701f9fc62b1daea3c70b61e69abc906f8fb6e05e9888c
+
+  After signing: v = chainId×2 + 35 + recovery_id  (EIP-155 formula)
+  v=37 means mainnet (chainId=1) with recovery_id=0
+  v=38 means mainnet (chainId=1) with recovery_id=1
+  Pre-EIP-155 legacy: v=27 or v=28 (no chain protection)
+
+  [0;32m✅ RLP encoding demo complete![0m
+
+  [0;36mKey takeaways:[0m
+  • RLP has only two types: byte strings and lists — no integers, floats, or maps
+  • Integer 0 encodes as the empty string (0x80) — NOT as 0x00
+  • EIP-155 appends [chainId, 0, 0] to the tx before hashing to sign
+  • The tx signing hash is keccak256 of the RLP-encoded field list

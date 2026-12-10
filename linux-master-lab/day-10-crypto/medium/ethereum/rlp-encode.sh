@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Mastering Ethereum Appendix B — RLP Encoding
 # Recursive Length Prefix: Ethereum's universal serialization format

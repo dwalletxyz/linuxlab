@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Mastering Bitcoin Ch.9 — The Blockchain (Merkle Trees)
 # Bitcoin's transaction Merkle tree and SPV proof construction

@@ -1,0 +1,58 @@
+[H[2J[3J[0;36m[1m
+  ╔══════════════════════════════════════════╗
+  ║   SOLANA PDA DERIVATION DEMO             ║
+  ╚══════════════════════════════════════════╝
+[0m
+[0;36m  PDA (Program Derived Address) Concept:[0m
+  A PDA is a Solana account address that is deterministically derived
+  from seeds and a program ID. The critical property: a PDA must NOT
+  be on the Ed25519 curve, so no private key can sign for it.
+  Only the owning program can sign for the PDA (via 'invoke_signed').
+
+  Formula: SHA256(seed_1 || seed_2 || ... || bump || program_id || 'ProgramDerivedAddress')
+
+  Step 1: Set up PDA seeds and program ID
+
+  Wallet pubkey:        11111111111111111111111111111111... (demo)
+  Mint pubkey:          22222222222222222222222222222222... (demo)
+  SPL Token program:    06ddf6e1d765a193d9cbe146ceeb79ac...
+  ATA program ID:       8c97258f4e2489f1bb3d1029148e0d83...
+
+  Step 2: Bump seed search (find valid off-curve PDA)
+
+  The bump starts at 255 and decrements until the resulting hash
+  is NOT a valid Ed25519 point.
+  In practice, bump=255 works for ~50% of addresses (1-2 tries typical).
+
+  bump=255: 7f805b9ddcfbb223348de2a0876ef58f...  on_curve=False
+  ✅ Off-curve point found at bump=255!
+
+  PDA (canonical address): 7f805b9ddcfbb223348de2a0876ef58f80f4e0caf5acc71fa0d78fb0b854ee97
+  Bump seed:               255
+
+  Step 3: Associated Token Account (ATA) explained
+
+  An ATA is the canonical token account for a (wallet, mint) pair.
+  Its address is a PDA derived by the ATA program:
+
+  seeds = [
+    wallet_address,       # 32 bytes: the owner's wallet pubkey
+    token_program_id,     # 32 bytes: SPL Token Program (always the same)
+    mint_address,         # 32 bytes: which token mint
+  ]
+  pda = find_program_address(seeds, ata_program_id)
+
+  This means every wallet has exactly one canonical account per token type,
+  making it easy to send tokens without asking 'which account do you use?'
+
+  DISCLAIMER: The curve check above is a demonstration approximation.
+  Production Solana uses curve25519-dalek::CompressedEdwardsY::decompress()
+  which performs full Ed25519 point decompression including x recovery.
+
+  [0;32m✅ PDA derivation demo complete![0m
+
+  [0;36mKey takeaways:[0m
+  • PDAs are off-curve Ed25519 points → no private key can exist for them
+  • Programs use 'invoke_signed' with seeds to authorize PDA transactions
+  • The bump seed is stored and reused — no need to re-search at runtime
+  • ATA addresses are deterministic — computed the same way by any client

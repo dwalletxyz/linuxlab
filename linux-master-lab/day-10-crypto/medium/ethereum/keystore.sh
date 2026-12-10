@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Mastering Ethereum Ch.5 — Keys, Addresses
 # Ethereum keystore file (EIP-55 checksum address + JSON structure)
@@ -25,7 +26,9 @@ echo -e "  1. Generate secp256k1 private key"
 echo -e "  2. Derive 64-byte uncompressed public key"
 echo -e "  3. keccak256(pubkey_bytes) → last 20 bytes = raw address"
 echo -e "  4. EIP-55 mixed-case checksum"
-echo -e "  5. Package into keystore JSON (EIP-55 / web3 secret storage format)"
+echo -e "  5. AES-128-CTR encrypt the private key (scrypt-derived key, 16-byte IV)"
+echo -e "  6. MAC = keccak256(derived_key[16:32] || ciphertext) — tamper detection"
+echo -e "  7. Package into keystore JSON (web3 secret storage v3) and verify"
 echo ""
 
 # ─── Step 1: Generate secp256k1 private key ──────────────────────────────────
@@ -57,12 +60,16 @@ echo -e "${BOLD}  Step 3: keccak256(pubkey_bytes) → last 20 bytes${NC}"
 echo -e "  Using pycryptodome's Cryptodome.Hash.keccak (true keccak-256)"
 echo ""
 
-python3 - "$PUB_BYTES_HEX" << 'PYEOF'
+python3 - "$PUB_BYTES_HEX" "$PRIV_HEX" << 'PYEOF'
 import sys, json, os, hashlib
 from Cryptodome.Hash import keccak
+from Cryptodome.Cipher import AES
+from Cryptodome.Util import Counter
 
 pub_hex = sys.argv[1]
+priv_hex = sys.argv[2]
 pub_bytes = bytes.fromhex(pub_hex)
+priv_bytes = bytes.fromhex(priv_hex)   # 32-byte secp256k1 private key (the secret to encrypt)
 
 # keccak256 of the raw 64-byte pubkey (no 04 prefix)
 k = keccak.new(digest_bits=256)
@@ -97,10 +104,11 @@ checksum_addr = '0x' + ''.join(checksum_chars)
 print(f"  EIP-55 checksummed address: {checksum_addr}")
 print()
 
-# ─── Step 5: Build keystore JSON structure ───────────────────────────────────
+# ─── Step 5: Encrypt the private key (web3 secret storage v3) ────────────────
 print("  Step 5: Keystore JSON (web3 secret storage definition v3)")
 print("  Real keystores use scrypt KDF (n=262144) — demo uses n=1024 for speed")
-print("  The 'mac' field should be keccak256(decryption_key[16:32] || ciphertext)")
+print("  Encryption: AES-128-CTR over the 32-byte private key")
+print("  MAC: keccak256(derived_key[16:32] || ciphertext)")
 print()
 
 password = b'demo-password-123'
@@ -111,9 +119,18 @@ iv   = os.urandom(16)
 # Production: n=262144 (256k), r=8, p=1
 derived_key = hashlib.scrypt(password, salt=salt, n=1024, r=8, p=1, dklen=32)
 
+# AES-128-CTR: key = first 16 bytes of the derived key, IV = generated 16-byte nonce
+ctr = Counter.new(128, initial_value=int.from_bytes(iv, 'big'))
+cipher = AES.new(derived_key[:16], AES.MODE_CTR, counter=ctr)
+ciphertext = cipher.encrypt(priv_bytes)
+
+# MAC = keccak256(derived_key[16:32] || ciphertext) — detects any ciphertext tampering
+mk = keccak.new(digest_bits=256)
+mk.update(derived_key[16:32] + ciphertext)
+mac = mk.digest()
+
 # UUID v4 (random)
-uuid_bytes = os.urandom(16)
-uuid_bytes = bytearray(uuid_bytes)
+uuid_bytes = bytearray(os.urandom(16))
 uuid_bytes[6] = (uuid_bytes[6] & 0x0f) | 0x40   # version 4
 uuid_bytes[8] = (uuid_bytes[8] & 0x3f) | 0x80   # variant bits
 def to_uuid(b):
@@ -129,7 +146,7 @@ keystore = {
         "cipherparams": {
             "iv": iv.hex()
         },
-        "ciphertext": "placeholder_ciphertext_field",
+        "ciphertext": ciphertext.hex(),
         "kdf": "scrypt",
         "kdfparams": {
             "dklen": 32,
@@ -138,10 +155,55 @@ keystore = {
             "p": 1,
             "salt": salt.hex()
         },
-        "mac": "placeholder_mac_keccak256(dk[16:32] || ciphertext)"
+        "mac": mac.hex()
     }
 }
 print(json.dumps(keystore, indent=2))
+print()
+
+# ─── Step 6: Decrypt and verify the round-trip ────────────────────────────────
+print("  Step 6: Verify — re-derive the key, check the MAC, decrypt")
+print("  Re-deriving key from the passphrase with the same scrypt params:")
+rk = hashlib.scrypt(password, salt=salt, n=1024, r=8, p=1, dklen=32)
+print(f"    derived key (round 2): {rk.hex()}")
+
+# MAC check
+mk2 = keccak.new(digest_bits=256)
+mk2.update(rk[16:32] + ciphertext)
+mac2 = mk2.digest()
+if mac2 == mac:
+    print(f"    MAC check: ✅ match — ciphertext is intact")
+else:
+    print(f"    MAC check: ❌ MISMATCH — ciphertext was tampered with")
+
+# Decrypt
+ctr2 = Counter.new(128, initial_value=int.from_bytes(iv, 'big'))
+dec = AES.new(rk[:16], AES.MODE_CTR, counter=ctr2).decrypt(ciphertext)
+print(f"    decrypted: {dec.hex()}")
+if dec == priv_bytes:
+    print(f"    ✅ Recovered private key matches the original: {dec.hex()}")
+else:
+    print(f"    ❌ Decrypted key does NOT match original {priv_bytes.hex()}")
+print()
+
+# ─── Step 7: Tamper test — flip one ciphertext byte ───────────────────────────
+print("  Step 7: Tamper test — flip ONE byte of the ciphertext")
+tampered = bytearray(ciphertext)
+tampered[5] ^= 0x01   # flip a single bit
+tampered = bytes(tampered)
+print(f"    original ciphertext[5]:  {ciphertext[5]:02x}")
+print(f"    tampered ciphertext[5]:  {tampered[5]:02x}")
+
+mk3 = keccak.new(digest_bits=256)
+mk3.update(rk[16:32] + tampered)
+mac3 = mk3.digest()
+if mac3 == mac:
+    print(f"    MAC check: ⚠  tampered ciphertext STILL passes — MAC is broken!")
+else:
+    print(f"    MAC check: ✅ REJECTED — keystore MAC catches single-byte tampering")
+dec3 = AES.new(rk[:16], AES.MODE_CTR, counter=Counter.new(128, initial_value=int.from_bytes(iv, 'big'))).decrypt(tampered)
+print(f"    (decrypting the tampered ciphertext yields: {dec3.hex()})")
+print(f"    A wrong private key would be returned — the MAC is what detects this.")
 PYEOF
 echo ""
 echo -e "  ${GREEN}✅ Ethereum keystore demo complete!${NC}"

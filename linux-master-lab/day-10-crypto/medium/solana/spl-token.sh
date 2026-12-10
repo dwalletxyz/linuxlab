@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Solana Docs — SPL Token Program
 # Mint account layout and token account structure

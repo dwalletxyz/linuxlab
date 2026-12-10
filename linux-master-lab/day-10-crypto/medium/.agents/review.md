@@ -83,17 +83,9 @@ The script derives a 32-byte scrypt key with correct parameters (n=1024 for demo
 
 The MAC field for a keystore v3 file is `keccak256(derived_key[16:32] || ciphertext)`. Because the ciphertext placeholder is a string, any learner trying to verify the MAC formula against their own computation will get a different result. `pycryptodome` provides `AES` with CTR mode; completing the encryption takes about 5 lines. Without it, the most security-relevant part of the keystore spec (MAC tamper-detection) is untestable from this script's output.
 
-## keccak256 handling
-
-All five Ethereum scripts import from `Cryptodome.Hash import keccak` and use `keccak.new(digest_bits=256)`. No script uses `hashlib.sha3_256`. The README and inline comments consistently explain the keccak/SHA3 distinction. The top-level README's Notes section explicitly says "All scripts use pycryptodome for real keccak256 (not hashlib.sha3_256)" — a correct and useful callout. The prerequisite table also lists the pycryptodome check command.
-
-## BIP39 word list handling in `bip39-mnemonic.sh`
-
-The script inlines only the first 10 words (indices 0–9) and prints `[index NNN — requires full BIP39 wordlist]` for all higher indices. It then verifies the official BIP39 test vector seed using PBKDF2 against an expected prefix (`5eb00bbd...`), which is a real algorithmic check. The approach correctly avoids embedding the full 2048-word list in the script and links to the canonical source. The test vector verification is confirmed passing per the test-results.
-
 ## Test coverage
 
-Three scripts were tested in full with output verification: `merkle-tree.sh`, `abi-encode.sh`, and `ed25519-verify.sh`. Eight others were smoke-tested (exit code 0 and key output checks). No scripts were left untested. The test notes include one confirmed bug fix (the `ed25519-verify.sh` struct format `'<BBHHHHHHH'` with 9 unsigned shorts replacing an earlier signed short). The test results explicitly name the fix that was applied, which is good evidence the fix is in the current code — confirmed by reading the script.
+Three scripts were fully verified with output checks: `merkle-tree.sh`, `abi-encode.sh`, and `ed25519-verify.sh`. The remaining eight were smoke-tested to exit code 0 with key output sampling. The test notes document one pre-test fix applied to `ed25519-verify.sh` (struct format `'<BBHHHHHHH'`, 9 unsigned shorts); the fixed format is confirmed present in the current script.
 
 </details>
 

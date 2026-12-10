@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Solana Docs — Ed25519 Program / Native Sigverify
 # Ed25519 signature creation, verification, and Solana's native precompile
@@ -74,7 +75,7 @@ VERIFY_RESULT=$(openssl pkeyutl -verify \
   -inkey "$DIR/ed-pub.pem" \
   -sigfile "$DIR/ed-sig.bin" \
   -rawin \
-  -in "$DIR/ed-msg.txt" 2>&1)
+  -in "$DIR/ed-msg.txt" 2>&1 || true)
 
 if echo "$VERIFY_RESULT" | grep -q "Signature Verified Successfully"; then
     echo -e "  ${GREEN}✅ Signature Verified Successfully${NC}"
@@ -90,12 +91,14 @@ echo ""
 
 echo -n "Authorize transfer of 51 SOL" > "$DIR/ed-tamper.txt"   # changed 50→51
 
+# Verification of the tampered message is EXPECTED to fail (exit != 0),
+# so wrap it — under `set -e` an unwrapped failure would kill the demo.
 TAMPER_RESULT=$(openssl pkeyutl -verify \
   -pubin \
   -inkey "$DIR/ed-pub.pem" \
   -sigfile "$DIR/ed-sig.bin" \
   -rawin \
-  -in "$DIR/ed-tamper.txt" 2>&1)
+  -in "$DIR/ed-tamper.txt" 2>&1 || true)
 
 if echo "$TAMPER_RESULT" | grep -q "Signature Verified Successfully"; then
     echo -e "  ${RED}⚠  Unexpected: tampered message verified — test inconclusive${NC}"

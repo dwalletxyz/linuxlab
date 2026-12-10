@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Mastering Ethereum Ch.8 — Smart Contracts (ABI Encoding)
 # Ethereum ABI: function selectors and calldata encoding

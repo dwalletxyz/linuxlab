@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Mastering Bitcoin Ch.7 — Transactions (Script Types)
 # P2PKH, P2SH, and P2WPKH address construction

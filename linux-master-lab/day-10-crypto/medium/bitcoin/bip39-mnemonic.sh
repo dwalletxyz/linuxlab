@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Mastering Bitcoin Ch.5 — Mnemonic Code Words (BIP39)
 # BIP39: Entropy → SHA256 checksum → 11-bit groups → wordlist

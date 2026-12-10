@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 # ============================================================
 # Mastering Bitcoin Ch.5 — HD Wallets (BIP-32/BIP-44)
 # Hierarchical Deterministic Wallet Key Derivation
@@ -72,14 +73,14 @@ print()
 PYEOF
 echo ""
 
-# ─── Step 3: Derive compressed public key via openssl ────────────────────────
-echo -e "${BOLD}  Step 3: Compressed public key format (BIP32 uses compressed keys)${NC}"
+# ─── Step 3: Compressed public key of the master key (real point multiplication) ──
+echo -e "${BOLD}  Step 3: Compressed public key of the master key (secp256k1)${NC}"
 echo -e "  Compressed pubkey = prefix byte (02 or 03) + 32-byte x-coordinate"
 echo -e "  Prefix 02 = even y-coordinate, 03 = odd y-coordinate"
-echo -e "  This halves key storage vs. uncompressed (04 + x + y = 65 bytes)"
+echo -e "  Computed by scalar multiplication: PUB = priv * G on secp256k1"
+echo -e "  (pycryptodome has no secp256k1 curve, so this is pure Python below)"
 echo ""
 
-# Write master private key as a secp256k1 PEM for openssl to process
 MASTER_PRIV_HEX=$(python3 - "$SEED_HEX" << 'PYEOF'
 import hmac, hashlib, sys
 seed = bytes.fromhex(sys.argv[1])
@@ -96,34 +97,64 @@ print(I[32:].hex())
 PYEOF
 )
 
-# Convert master private key hex to PEM for secp256k1 operations
-TMP_KEY=$(mktemp)
-trap 'rm -f "$TMP_KEY"' EXIT
+COMPRESSED_PUB=$(python3 - "$MASTER_PRIV_HEX" << 'PYEOF'
+import sys
 
-# Encode the private key into a secp256k1 PEM using openssl's EC format
-# We supply the raw 32-byte private key via DER construction
-python3 << PYEOF
-import subprocess, sys, os
+# secp256k1 domain parameters
+P  = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F
+N  = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+Gx = 0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798
+Gy = 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8
 
-priv_hex = "$MASTER_PRIV_HEX"
-# Build a minimal secp256k1 private key DER structure
-# ASN.1: ECPrivateKey ::= SEQUENCE { version INTEGER, privateKey OCTET STRING,
-#                                    parameters [0] OID, publicKey [1] BIT STRING }
-# For openssl we just generate a fresh key and display the compressed pubkey
-# (using the master priv directly requires lower-level DER construction)
-print(f"  Master private key (hex): $MASTER_PRIV_HEX")
-print()
+priv = int(sys.argv[1], 16)
+
+def point_add(P1, P2):
+    if P1 is None: return P2
+    if P2 is None: return P1
+    (x1, y1), (x2, y2) = P1, P2
+    if x1 == x2 and (y1 + y2) % P == 0: return None
+    if P1 == P2:
+        lam = (3 * x1 * x1) * pow(2 * y1, -1, P) % P
+    else:
+        lam = (y2 - y1) * pow(x2 - x1, -1, P) % P
+    x3 = (lam * lam - x1 - x2) % P
+    return (x3, (lam * (x1 - x3) - y1) % P)
+
+def scalar_mult(k, point):
+    result = None
+    addend = point
+    while k:
+        if k & 1:
+            result = point_add(result, addend)
+        addend = point_add(addend, addend)
+        k >>= 1
+    return result
+
+assert 1 <= priv < N, "private key out of range"
+x, y = scalar_mult(priv, (Gx, Gy))
+prefix = 0x02 if y % 2 == 0 else 0x03
+pub = bytes([prefix]) + x.to_bytes(32, 'big')
+print(pub.hex())
 PYEOF
-
-# Generate a demonstration secp256k1 key with openssl to show the compressed format
-openssl ecparam -name secp256k1 -genkey -noout -out "$TMP_KEY" 2>/dev/null
-COMPRESSED_PUB=$(openssl ec -in "$TMP_KEY" -pubout -outform DER \
-  -conv_form compressed 2>/dev/null | tail -c 33 | xxd -p | tr -d '\n')
-echo -e "  Demo compressed pubkey (33 bytes): ${YELLOW}${COMPRESSED_PUB}${NC}"
+)
+echo -e "  Master private key (32 bytes): ${YELLOW}${MASTER_PRIV_HEX}${NC}"
+echo -e "  Compressed pubkey (33 bytes): ${YELLOW}${COMPRESSED_PUB}${NC}"
 PREFIX="${COMPRESSED_PUB:0:2}"
 XCOORD="${COMPRESSED_PUB:2:64}"
 echo -e "    Prefix byte: ${YELLOW}0x${PREFIX}${NC} ($([ "$PREFIX" = "02" ] && echo 'even y' || echo 'odd y'))"
 echo -e "    x-coordinate: ${YELLOW}${XCOORD}${NC}"
+echo ""
+
+# hash160 of the compressed pubkey = BIP32 master key fingerprint (first 4 bytes)
+FINGERPRINT=$(python3 - "$COMPRESSED_PUB" << 'PYEOF'
+import hashlib, sys
+pub = bytes.fromhex(sys.argv[1])
+h160 = hashlib.new('ripemd160', hashlib.sha256(pub).digest()).digest()
+print(h160.hex())
+PYEOF
+)
+echo -e "  hash160(compressed pubkey): ${YELLOW}${FINGERPRINT}${NC}"
+echo -e "    first 4 bytes = BIP32 extended-key fingerprint: ${YELLOW}${FINGERPRINT:0:8}${NC}"
 echo ""
 
 # ─── Step 4: Hardened child key derivation (m/0') ────────────────────────────
@@ -134,11 +165,12 @@ echo -e "  The 0x00 prefix distinguishes hardened from normal derivation."
 echo -e "  Hardened keys cannot be derived from parent public key alone (more secure)."
 echo ""
 
-python3 - "$MASTER_PRIV_HEX" "$MASTER_CHAIN_HEX" << 'PYEOF'
+python3 - "$MASTER_PRIV_HEX" "$MASTER_CHAIN_HEX" "$COMPRESSED_PUB" << 'PYEOF'
 import hmac, hashlib, sys, struct
 
 master_priv  = bytes.fromhex(sys.argv[1])
 master_chain = bytes.fromhex(sys.argv[2])
+compressed_pub = bytes.fromhex(sys.argv[3])
 
 # Hardened child m/0': index = 0 + 2^31 = 0x80000000
 index_h = struct.pack('>I', 0x80000000)   # big-endian uint32, hardened
@@ -155,14 +187,25 @@ print(f"    Child chain code   : {child_chain.hex()}")
 print()
 
 # Normal child m/0: HMAC-SHA512(key=chain_code, data=compressed_pubkey || index)
-# For normal derivation we need the compressed public key of the parent.
-# Full secp256k1 point multiplication requires a library (coincurve/libsecp256k1).
-# In this demo we show the formula with a placeholder pubkey.
-print("  Normal child path m/0 (formula):")
-print("    Data = compressed_parent_pubkey (33 bytes) || index (4 bytes, big-endian)")
-print("    index = 0x00000000 for the first normal child")
-print("    Result IL: add to parent private key mod n (secp256k1 curve order)")
-print("    Full derivation requires secp256k1 point multiplication (use libsecp256k1)")
+# We now have the REAL compressed parent pubkey, so we can derive the real child.
+index_n = struct.pack('>I', 0)   # first normal child
+data_normal = compressed_pub + index_n
+I_n = hmac.new(master_chain, data_normal, hashlib.sha512).digest()
+normal_priv_bytes = I_n[:32]
+normal_chain = I_n[32:]
+
+# child_priv = (parent_priv + IL) mod n
+N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+parent_int = int.from_bytes(master_priv, 'big')
+il_int = int.from_bytes(normal_priv_bytes, 'big')
+child_key = ((parent_int + il_int) % N).to_bytes(32, 'big')
+
+print("  Normal child path m/0 (real derivation):")
+print(f"    Data = compressed_parent_pubkey (33 bytes) || index 0x00000000")
+print(f"    Normal child private key: {child_key.hex()}")
+print(f"    Normal child chain code : {normal_chain.hex()}")
+print(f"    Note: normal children CAN be derived from the parent's pubkey alone")
+print(f"    (that's why the parent pubkey is safe to share — but never the chain code)")
 print()
 PYEOF
 echo ""

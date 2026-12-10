@@ -1,0 +1,86 @@
+[H[2J[3J[0;36m[1m
+  ╔══════════════════════════════════════════╗
+  ║   BITCOIN SCRIPT TYPES DEMO              ║
+  ╚══════════════════════════════════════════╝
+[0m
+[0;36m  Bitcoin Script Overview:[0m
+  Bitcoin transactions lock funds using scriptPubKey (locking script)
+  and unlock them using scriptSig (unlocking script).
+  Three standard script types are demonstrated here:
+    P2PKH  — Pay-to-Public-Key-Hash     → 1... addresses
+    P2SH   — Pay-to-Script-Hash          → 3... addresses
+    P2WPKH — Pay-to-Witness-Public-Key-Hash → bc1q... addresses
+
+[1m  Step 1: Generate secp256k1 keypair[0m
+  Compressed public key (33 bytes):
+    Prefix: [1;33m02[0m (02=even y, 03=odd y)
+    X coord: [1;33mb099289f096416d8e5416322c22452a3735e83d94a9d9f0a590af13b1609985f[0m
+  Full: [1;33m02b099289f096416d8e5416322c22452a3735e83d94a9d9f0a590af13b1609985f[0m
+
+[1m  Step 2: P2PKH — Pay-to-Public-Key-Hash[0m
+  Formula: OP_DUP OP_HASH160 <hash160(pubkey)> OP_EQUALVERIFY OP_CHECKSIG
+  hash160 = RIPEMD160(SHA256(pubkey))
+  Address = Base58Check(0x00 || hash160)
+
+  SHA256(pubkey)         : 4142cf059e6f0cf5abebbfc0db804f9c662409865bbdb2a116c63c9835449a04
+  RIPEMD160(SHA256(key)) : 291240ff9e3ba62563bfccd99566b3affaf06e44  (20 bytes = hash160)
+
+  P2PKH scriptPubKey:
+    OP_DUP OP_HASH160 291240ff9e3ba62563bfccd99566b3affaf06e44 OP_EQUALVERIFY OP_CHECKSIG
+    Hex: 76a914291240ff9e3ba62563bfccd99566b3affaf06e4488ac
+
+  P2PKH Address: 14kAaAm77dxZVSssxJQR7vDatEMmRM3CKJ
+  ✅ Starts with '1' (mainnet P2PKH)
+
+
+[1m  Step 3: P2SH — Pay-to-Script-Hash (BIP16)[0m
+  Formula: OP_HASH160 <hash160(redeemScript)> OP_EQUAL
+  Redeem script: OP_1 <pubkey> OP_1 OP_CHECKMULTISIG (1-of-1 multisig)
+  Address = Base58Check(0x05 || hash160(redeemScript))
+
+  Redeem script (1-of-1 multisig):
+    OP_1  = 0x51
+    <len> = 0x21  (33 = compressed pubkey length)
+    <key> = 02b099289f096416d8e5416322c22452... (33 bytes)
+    OP_1  = 0x51  (1 of N required sigs)
+    OP_CHECKMULTISIG = 0xae
+    Full hex: 512102b099289f096416d8e5416322c22452a3735e83d94a9d9f0a590af13b1609985f51ae
+
+  hash160(redeemScript) : ddec6e0c006ecfe77872fdcbd26b75e69863c0b1
+
+  P2SH scriptPubKey:
+    OP_HASH160 ddec6e0c006ecfe77872fdcbd26b75e69863c0b1 OP_EQUAL
+    Hex: a914ddec6e0c006ecfe77872fdcbd26b75e69863c0b187
+
+  P2SH Address: 3MvSVNdKAgpvP2SKyBxjHE4CR6Z26QW3W9
+  ✅ Starts with '3' (mainnet P2SH)
+
+
+[1m  Step 4: P2WPKH — Pay-to-Witness-Public-Key-Hash (SegWit BIP141)[0m
+  Formula: OP_0 <hash160(pubkey)>
+  The hash160 is the 'witness program' — it moves to the witness field.
+  Address encoding uses bech32 (BIP173) → produces bc1q... addresses.
+
+  hash160(pubkey)      : 291240ff9e3ba62563bfccd99566b3affaf06e44  (20 bytes)
+  P2WPKH scriptPubKey  : 0014291240ff9e3ba62563bfccd99566b3affaf06e44
+    0x00 = OP_0 (witness version 0)
+    0x14 = PUSH 20 bytes
+    291240ff9e3ba62563bfccd99566b3affaf06e44 = witness program
+
+  ✅ scriptPubKey starts with '0014' — valid P2WPKH output
+
+  To encode as a bc1q... bech32 address:
+  1. Convert hash160 bytes to 5-bit groups (bech32 uses base32 not base64)
+  2. Prepend witness version 0 as a single 5-bit limb
+  3. Compute BCH error-correction checksum over hrp='bc' + data
+  4. Encode with bech32 charset: qpzry9x8gf2tvdw0s3jn54khce6mua7l
+  Full bech32 encoding requires the BCH polynomial (BIP173, 25 LOC).
+  The raw witness program hex shown above is what goes on-chain.
+
+  [0;32m✅ Bitcoin script types demo complete![0m
+
+  [0;36mKey takeaways:[0m
+  • P2PKH (1...): hash160 of pubkey + version 0x00 + Base58Check
+  • P2SH  (3...): hash160 of redeem script + version 0x05 + Base58Check
+  • P2WPKH(bc1q): hash160 of pubkey as a SegWit witness program (OP_0 + 20 bytes)
+  • SegWit separates signatures from the transaction body → fixes malleability

@@ -1,0 +1,89 @@
+[H[2J[3J[0;36m[1m
+  ╔══════════════════════════════════════════╗
+  ║   SOLANA VERSIONED TRANSACTION DEMO      ║
+  ╚══════════════════════════════════════════╝
+[0m
+[0;36m  Versioned Transactions Overview:[0m
+  Solana v0 messages add Address Lookup Tables (ALTs) to legacy messages.
+  ALTs allow a transaction to reference up to 256 accounts per table,
+  enabling complex DeFi transactions that previously exceeded the
+  32-account-per-transaction limit.
+
+  Version byte: 0x80 | version_number
+  Legacy = no version byte prefix
+  v0     = 0x80 (high bit = versioned, low 7 bits = version number 0)
+
+  compact-u16 encoding examples:
+        0 → 00
+        1 → 01
+      127 → 7f
+      128 → 8001
+      255 → ff01
+      300 → ac02
+
+  Step 1: Version prefix + message header (3 bytes)
+
+  Version prefix: 0x80 = versioned message, v0
+  Parsers check: if first_byte & 0x80 → versioned; else legacy
+
+  Message header:
+    num_required_signatures:  1
+    num_readonly_signed:      0
+    num_readonly_unsigned:    1
+
+  Step 2: Account keys array
+
+  Accounts are ordered: [signers_writable, signers_readonly,
+                         unsigned_writable, unsigned_readonly]
+  This demo: [signer=Alice, unsigned_ro=SystemProgram]
+
+  Account count prefix: 02
+  Alice pubkey:  000102030405060708090a0b0c0d0e0f...
+  System prog:   00000000000000000000000000000000...
+
+  Step 3: Recent blockhash (32 bytes)
+  In production: a blockhash from the last ~150 blocks (transaction expires otherwise).
+  Demo: SHA256(b'demo-blockhash') as a placeholder.
+
+  Blockhash: 5012105b1954fc68a57054beb4c17000b75869a9be4ffc60841c6d7336d9a22e
+
+  Step 4: Instructions
+
+  Each instruction: [program_id_index (1 byte)]
+                  + [accounts compact-u16 count + account indices]
+                  + [data compact-u16 length + data bytes]
+
+  Program ID index: 1 (System Program)
+  Instruction accounts: 2 (sender + recipient, demo both = account 0)
+  Instruction data: 020000006400000000000000
+    discriminant = 2 (Transfer)
+    lamports     = 100
+
+  Step 5: Address Lookup Tables (ALTs)
+  v0 messages end with an ALT list. For simple transactions: 0 tables.
+  An ALT lets one 32-byte table address stand in for many account addresses,
+  shrinking large DeFi transactions that reference many protocol accounts.
+
+  Full v0 transaction:
+
+  Version prefix (1 byte):    80
+  Message header (3 bytes):   010001
+  Accounts (2 × 32 + cu16):  02000102030405060708090a0b0c0d0e...
+  Recent blockhash (32 b):    5012105b1954fc68a57054beb4c17000...
+  Instructions:               01010200000c020000006400000000000000
+  ALT count:                  00
+
+  Complete v0 message (119 bytes): 01000102000102030405060708090a0b0c0d0e0f101112131415161718191a1b...
+  Complete v0 tx     (120 bytes): 8001000102000102030405060708090a0b0c0d0e0f101112131415161718191a...
+
+  First byte: 0x80 = 0x80 | 0 → versioned message, v0
+  ✅ Verified: first byte is 0x80 (v0 versioned message prefix)
+
+  [0;32m✅ Versioned transaction construction demo complete![0m
+
+  [0;36mKey takeaways:[0m
+  • First byte 0x80 means v0 versioned; legacy messages have no prefix
+  • compact-u16 saves space vs uint16 for small values (most lists are short)
+  • Account indices in instructions index into the accounts array in the message
+  • ALTs allow referencing more accounts without inflating the message size
+  • The blockhash expires → transactions must be submitted within ~90 seconds
