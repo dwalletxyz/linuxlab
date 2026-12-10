@@ -2,7 +2,7 @@
   "id": "FEAT-004",
   "type": "docs",
   "description": "Translate the 4 English medium-lab docs into Japanese (ja), Korean (ko), and Chinese (zh). Depends on FEAT-001. Creates 12 files under translations/ja/, ko/, zh/. CJK languages are grouped because they share the same convention (prose fully translated, all code/commands/hex kept in English, technical protocol terms often kept in Latin script).",
-  "status": "pending",
+  "status": "completed",
   "steps": [
     "Read translations/ja/btc-features.md, ko/btc-features.md, zh/btc-features.md to match each language's existing style (e.g. how Japanese uses 「」 or how Chinese keeps terms like Base58Check).",
     "For each of ja, ko, zh: write medium-overview.md, medium-bitcoin.md, medium-ethereum.md, medium-solana.md, fully translating the English sources — headings, prose, table headers, key-term explanations; code blocks, commands, hex, addresses, inline code stay in English verbatim.",
@@ -20,5 +20,5 @@
     "wc -l all 12 files — none drastically shorter than the English source (< 60% would signal a stub)"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "findings": "12 files created: translations/{ja,ko,zh}/medium-{overview,bitcoin,ethereum,solana}.md. Prose, headings, table headers fully translated; all code blocks, commands, hex, addresses, inline code kept in English verbatim (verified: merkle root dd37c885..., Solana pubkey 14d7c9fd..., EIP-55 address 0x8A59ba3c... all present verbatim). Protocol terms (BIP32, BIP39, P2WPKH, keccak256, RLP, EIP-155, EIP-712, ABI, PDA, SPL, Borsh, Ed25519, Bech32) kept in Latin script per existing CJK file convention. curl matrix: all 12 URLs HTTP 200, zero occurrences of 'showing English' fallback notice, CJK prose confirmed in bodies. Line counts 165/268/281/242 vs English 194/311/316/289 (~85%, well above the 60% stub threshold; CJK packs more per line). No server code changes needed — running server picks up files per request."
 }
