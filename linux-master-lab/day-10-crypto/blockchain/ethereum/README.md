@@ -49,7 +49,7 @@ openssl ecparam -name secp256k1 -genkey -noout -out eth-key.pem
 
 # keccak-256 hash (requires python pycryptodome or pysha3)
 python3 -c "
-from Crypto.Hash import keccak
+from Cryptodome.Hash import keccak
 k = keccak.new(digest_bits=256)
 k.update(b'hello')
 print(k.hexdigest())

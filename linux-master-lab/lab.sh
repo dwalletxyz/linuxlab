@@ -86,7 +86,7 @@ main_menu() {
     7)  launch_day "day-07-scripting" ;;
     8)  launch_day "day-08-ssh" ;;
     9)  launch_day "day-09-web" ;;
-    10) launch_day "day-10-crypto" ;;
+    10) bash "$LAB_DIR/day-10-crypto/menu.sh"; main_menu ;;
     11) launch_day "day-11-binary" ;;
     12) launch_day "day-12-privesc" ;;
     13) launch_day "day-13-firewall" ;;

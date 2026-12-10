@@ -41,7 +41,7 @@ Ethereum uses keccak-256 for essentially everything:
 # Function selector example
 # keccak256("transfer(address,uint256)") → first 4 bytes
 python3 -c "
-from Crypto.Hash import keccak
+from Cryptodome.Hash import keccak
 k = keccak.new(digest_bits=256)
 k.update(b'transfer(address,uint256)')
 print('Full hash:    ', k.hexdigest())

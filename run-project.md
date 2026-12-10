@@ -1,2 +1,110 @@
+# How to Run the Linux Master Lab
+
+## Normal entry point (full lab menu)
+
+```bash
 cd /home/hakara/Documents/auto-linux/linux-master-lab
 bash lab.sh
+```
+
+Then press **10** to enter the Day 10 Cryptography & Blockchain sub-menu.
+
+---
+
+## Day 10 — direct entry (skip the main menu)
+
+```bash
+cd /home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto
+bash menu.sh
+```
+
+The sub-menu gives you access to every script in the module:
+
+```
+1) Notes & Reference
+2) Hashing Demos
+3) Key Generation & Signing
+4) Blockchain  → Bitcoin / Ethereum / Solana (each has its own sub-menu)
+5) Exercise    (10 graded tasks, saves score to progress.json)
+6) Challenges  (3 CTF-style challenges)
+7) Tools       (hash identifier, encode/decode toolkit)
+```
+
+---
+
+## Run any single script directly
+
+```bash
+# ── Exercise (10 graded tasks) ──────────────────────────────
+bash day-10-crypto/exercise.sh
+
+# ── Hashes ─────────────────────────────────────────────────
+bash day-10-crypto/hashes/hash-demo.sh
+bash day-10-crypto/hashes/rainbow-table-demo.sh
+
+# ── Keys ───────────────────────────────────────────────────
+bash day-10-crypto/keys/generate-rsa.sh
+bash day-10-crypto/keys/generate-ec.sh          # secp256k1 — Bitcoin/Ethereum
+bash day-10-crypto/keys/generate-ed25519.sh     # Ed25519   — Solana
+bash day-10-crypto/keys/sign-verify.sh          # all 3 curves side-by-side
+
+# ── Bitcoin ────────────────────────────────────────────────
+bash day-10-crypto/blockchain/bitcoin/btc-address.sh
+bash day-10-crypto/blockchain/bitcoin/btc-tx-sign.sh
+
+# ── Ethereum ───────────────────────────────────────────────
+bash day-10-crypto/blockchain/ethereum/eth-address.sh
+bash day-10-crypto/blockchain/ethereum/eth-sign.sh
+
+# ── Solana ─────────────────────────────────────────────────
+bash day-10-crypto/blockchain/solana/sol-keygen.sh
+bash day-10-crypto/blockchain/solana/sol-sign.sh
+
+# ── Challenges ─────────────────────────────────────────────
+bash day-10-crypto/challenges/challenge-01-hash-crack.sh
+bash day-10-crypto/challenges/challenge-02-decode.sh
+bash day-10-crypto/challenges/challenge-03-blockchain.sh
+
+# ── Tools ──────────────────────────────────────────────────
+bash day-10-crypto/tools/hash-identifier.sh <hash_or_address>
+bash day-10-crypto/tools/encode-decode.sh        # interactive menu
+```
+
+---
+
+## Read the notes (no terminal needed)
+
+```bash
+cat day-10-crypto/notes/crypto-basics.md
+cat day-10-crypto/notes/bitcoin-crypto.md
+cat day-10-crypto/notes/ethereum-crypto.md
+cat day-10-crypto/notes/solana-crypto.md
+cat day-10-crypto/tools/crypto-cheatsheet.md
+cat day-10-crypto/blockchain/bitcoin/btc-features.md
+cat day-10-crypto/blockchain/ethereum/eth-features.md
+cat day-10-crypto/blockchain/solana/sol-features.md
+```
+
+---
+
+## Optional dependencies (for full functionality)
+
+```bash
+# keccak-256 hashing (Ethereum address demo)
+pip3 install pycryptodome
+
+# Base58 encoding (Bitcoin/Solana address display)
+pip3 install base58
+
+# Full Ethereum toolkit
+pip3 install web3 eth-utils
+
+# bcrypt demo in rainbow-table script
+pip3 install bcrypt
+
+# Solana CLI (keygen, pubkey, grind)
+# https://docs.solana.com/cli/install-solana-cli-tools
+```
+
+Without these the scripts still run — they fall back gracefully and show the
+raw hex where the encoded address would appear.

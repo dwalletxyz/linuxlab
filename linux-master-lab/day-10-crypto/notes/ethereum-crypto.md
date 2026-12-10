@@ -33,7 +33,7 @@ Ethereum Address  (0x + 40 hex chars)
 ```bash
 # keccak256 via python3
 python3 -c "
-from Crypto.Hash import keccak
+from Cryptodome.Hash import keccak
 k = keccak.new(digest_bits=256)
 k.update(b'hello')
 print('keccak256:', k.hexdigest())
