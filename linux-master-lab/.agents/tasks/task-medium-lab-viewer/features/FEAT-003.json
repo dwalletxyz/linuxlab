@@ -1,0 +1,24 @@
+{
+  "id": "FEAT-003",
+  "type": "docs",
+  "description": "Translate the 4 English medium-lab docs into French (fr) and Indonesian (id). Depends on FEAT-001 (English sources) and FEAT-002 (viewer keys — not strictly required to write files, but the FEAT order guarantees end-state verification). Creates 8 files: translations/fr/medium-*.md and translations/id/medium-*.md.",
+  "status": "pending",
+  "steps": [
+    "Read /home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/translations/fr/btc-features.md and id/btc-features.md to match each language's existing translation style (how headings, tables, and key terms are handled).",
+    "For each of fr and id, write medium-overview.md, medium-bitcoin.md, medium-ethereum.md, medium-solana.md by translating the English sources from translations/en/ — translate all prose, headings, table headers, and key-term explanations; KEEP code blocks, commands, hex outputs, addresses, and inline code in English verbatim.",
+    "Keep technical terms like P2PKH, P2WPKH, BIP39, BIP32, keccak256, RLP, EIP-712, PDA, Borsh, Ed25519 untranslated (they appear untranslated in the existing fr/id files too).",
+    "Each translated file must be complete — same structure and section count as the English source, not a stub."
+  ],
+  "acceptance_criteria": [
+    "8 files exist: day-10-crypto/translations/fr/medium-{overview,bitcoin,ethereum,solana}.md and id/medium-{overview,bitcoin,ethereum,solana}.md",
+    "Each translated file is at least ~80% of the English source's line count (structure preserved)",
+    "All code fences are identical to the English source (spot-check: no French/Indonesian words inside ``` blocks)",
+    "GET /fr/medium-overview and /id/medium-solana return 200 with translated content and no fallback notice"
+  ],
+  "verification": [
+    "diff <(grep -A100000 '^```' en/medium-bitcoin.md | md5sum) style check: code blocks in fr/id files contain no accented/French function words — verify by eye on a few fences",
+    "curl matrix: server started, GET /fr/medium-overview /fr/medium-bitcoin /fr/medium-ethereum /fr/medium-solana /id/medium-overview /id/medium-bitcoin /id/medium-ethereum /id/medium-solana — all 200, body contains translated prose (e.g. French title text), and none contain the fallback notice 'showing English'"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

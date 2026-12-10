@@ -1,0 +1,27 @@
+{
+  "id": "FEAT-001",
+  "type": "docs",
+  "description": "Author 4 English source documents under /home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/translations/en/ (create dir). Keys and files: medium-overview.md (from day-10-crypto/medium/README.md), medium-bitcoin.md (from medium/bitcoin/README.md + medium/bitcoin/utxo-model.md), medium-ethereum.md (from medium/ethereum/README.md + medium/ethereum/tx-structure.md), medium-solana.md (from medium/solana/README.md). Each doc is a study guide of roughly 150-400 lines with key concepts, worked examples (real hex/address outputs from the medium lab where the source shows them), commands, and book-chapter references (Mastering Bitcoin / Mastering Ethereum / Solana Docs). Docs must be self-contained — the viewer renders only the .md file.",
+  "status": "completed",
+  "steps": [
+    "mkdir -p /home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/translations/en/",
+    "Write translations/en/medium-overview.md: study guide for the whole medium lab — prerequisites, directory map, learning goals table (concept / script / book chapter), how to run each script in order, what 'medium' adds over the beginner lab, and what the advanced lab will cover. Source: day-10-crypto/medium/README.md.",
+    "Write translations/en/medium-bitcoin.md: cover BIP39 mnemonic generation (entropy → checksum → words → PBKDF2), BIP32 HD derivation (HMAC-SHA512 master key, hardened/normal child), script types P2PKH/P2SH/P2WPKH with address construction, Merkle tree double-SHA256 + SPV proof, and a UTXO-model section with the worked numeric fee/change examples from utxo-model.md. Include the bash commands (bash bitcoin/hd-wallet.sh etc.) and key hex outputs. Sources: medium/bitcoin/README.md, medium/bitcoin/utxo-model.md.",
+    "Write translations/en/medium-ethereum.md: cover secp256k1 → keccak256 → EIP-55 checksum address, keystore v3 (scrypt, MAC), RLP encoding rules + full legacy tx encoding with worked hex, EIP-155 replay protection and the v formula, EIP-1559 field structure and EIP-2718 typed tx envelope, EIP-712 typeHash/domainSeparator signing, and ABI encoding (function selector + calldata). Sources: medium/ethereum/README.md, medium/ethereum/tx-structure.md.",
+    "Write translations/en/medium-solana.md: cover PDA derivation (SHA256(seeds || bump || program_id || \"ProgramDerivedAddress\"), bump search, off-curve check), SPL Token Mint 82-byte Borsh layout, versioned transactions (v0, compact-u16, address lookup tables), and Ed25519 sign/verify plus the Ed25519Program instruction data layout. Source: medium/solana/README.md.",
+    "Keep heading/table/codeblock style consistent with day-10-crypto/notes/bitcoin-crypto.md (h1 title, `---` section separators, fenced code blocks, markdown tables)."
+  ],
+  "acceptance_criteria": [
+    "translations/en/ contains exactly the 4 new files medium-overview.md, medium-bitcoin.md, medium-ethereum.md, medium-solana.md",
+    "Each file is 150-400 lines and contains fenced code blocks with runnable commands from the medium lab",
+    "Each doc cites its book/docs chapter references (Mastering Bitcoin / Mastering Ethereum / Solana Docs)",
+    "No file is a stub or a raw copy of the README — it is a readable study guide"
+  ],
+  "verification": [
+    "wc -l translations/en/medium-*.md — each within 150-400 lines",
+    "grep -c '```' each file — code fences are balanced (even count) and non-zero",
+    "FEAT-002's server renders these 4 docs at /en/medium-overview etc. with HTTP 200 (final check after FEAT-002)"
+  ],
+  "blocked_reason": null,
+  "findings": "Created day-10-crypto/translations/en/ with exactly 4 files: medium-overview.md (194 lines), medium-bitcoin.md (311), medium-ethereum.md (316), medium-solana.md (289). All within 150-400 lines, all code fences balanced (6/30/28/22). Content is grounded in real script output captured by running the full medium lab (BIP39/BIP32 test vector seed 5eb00bbd..., master key ce200fc5..., P2PKH address 1LEFVf6gvK84YeuBAxDdGtgFR6gozxxXZ3, P2SH 3GtTZwLrVTggntUsZWbzRPCj3txSui7Mm1, Merkle root dd37c885..., EIP-55 address 0x8A59ba3c311DE0d4CddbC6F8F034541DC0801f16, RLP tx ec808504a817c800825208..., keccak signing hash 45b62aaa..., EIP-712 final hash 900f8edc..., ERC-20 calldata a9059cbb..., Ed25519 pubkey 14d7c9fd..., PDA 7f805b9d..., Mint 82-byte layout, v0 message starting 0x80). Book chapter references included in every doc (MB Ch.5/6/7/9, ME Ch.5/8/App.B, Solana Docs). For FEAT-002: doc keys are medium-overview, medium-bitcoin, medium-ethereum, medium-solana; titles should be e.g. 'Medium Lab Overview', 'Bitcoin — Medium Lab', 'Ethereum — Medium Lab', 'Solana — Medium Lab'; the en/ dir is the new English fallback source (translations/en/<key>.md); all scripts run offline and were verified working on this machine. Note: server.py not yet aware of en — LANGUAGES dict needs the 'en' entry and the '10 documents' string in render_home() must become dynamic."
+}

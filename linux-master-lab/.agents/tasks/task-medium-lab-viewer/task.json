@@ -1,0 +1,7 @@
+{
+  "task_id": "task-medium-lab-viewer",
+  "task_description": "Add the medium blockchain lab (Bitcoin/Ethereum/Solana deep-dive) to the browser translation viewer: author 4 English study guides, extend server.py with the new doc group, English language card and English-fallback, and fully translate the 4 docs into fr, id, ja, km, ko, zh.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005"],
+  "blocked_reason": null
+}

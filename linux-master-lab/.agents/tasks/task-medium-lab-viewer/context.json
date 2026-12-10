@@ -1,0 +1,29 @@
+{
+  "project_type": "Linux command-line lab with Python stdlib web viewer for translated markdown docs",
+  "language": "Python 3 (server), Bash (lab scripts), Markdown (content)",
+  "build_system": "No build step — server.py uses stdlib only. Syntax check: `python3 -c \"import ast; ast.parse(open('web-viewer/server.py').read())\"`",
+  "test_framework": "No formal test framework. Verification: start server, curl URLs, assert HTTP 200 and non-empty body, kill server.",
+  "build_command": "python3 -c \"import ast; ast.parse(open('/home/hakara/Documents/auto-linux/linux-master-lab/web-viewer/server.py').read())\"",
+  "test_command": "cd /home/hakara/Documents/auto-linux/linux-master-lab/web-viewer && python3 server.py & sleep 1 && curl -s -o /dev/null -w '%{http_code}' http://localhost:8765/ ; kill %1",
+  "verification_instructions": "1. `python3 -c \"import ast; ast.parse(open('server.py').read())\"` — no output = syntax OK. 2. Start server: `python3 server.py &`. 3. Curl home and every lang/doc combo. 4. Assert all HTTP 200. 5. `kill %1`.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Server runs on port 8765. Never restart any existing server processes. Lab is at /home/hakara/Documents/auto-linux/linux-master-lab. All paths are absolute — relative paths land in /home/hakara/Documents/auto-linux/linux-master-lab/web-viewer/.",
+  "contribution_requirements": "No AGENTS.md found. Match existing code style (stdlib, no new pip deps for server.py). Keep code blocks / commands / hex in English in translated files — confirmed by reading km/btc-features.md (prose is Khmer, all code blocks stay in English). Commit locally on main branch; never push.",
+  "key_patterns": "Translation files live at translations/<lang>/<doc-key>.md. DOCS dict maps key→title, DOC_ICONS key→emoji, DOC_GROUPS group-label→[keys]. `render_home()` has hardcoded '10 documents' string — must become dynamic (count .md files in each lang's translation dir). The English translations/ dir does not exist yet — create it at translations/en/. English fallback: when md_file missing, show notice + render translations/en/<key>.md. LANGUAGES dict has 6 langs (km/id/ja/ko/zh/fr); add 'en' entry.",
+  "relevant_files": [
+    "/home/hakara/Documents/auto-linux/linux-master-lab/web-viewer/server.py",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/medium/README.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/medium/bitcoin/README.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/medium/bitcoin/utxo-model.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/medium/ethereum/README.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/medium/ethereum/tx-structure.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/medium/solana/README.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/translations/km/btc-features.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/translations/fr/btc-features.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/translations/zh/btc-features.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/translations/ja/btc-features.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/translations/ko/btc-features.md",
+    "/home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/translations/id/btc-features.md"
+  ],
+  "directory_structure": "linux-master-lab/ — repo root; web-viewer/server.py — the viewer; day-10-crypto/medium/ — source lab (bitcoin/, ethereum/, solana/); day-10-crypto/translations/<lang>/ — one .md per doc key per language (km/id/ja/ko/zh/fr — no 'en' dir yet); .agents/tasks/ — artifact root for this planner."
+}

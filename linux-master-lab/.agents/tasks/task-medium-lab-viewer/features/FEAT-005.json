@@ -1,0 +1,22 @@
+{
+  "id": "FEAT-005",
+  "type": "docs",
+  "description": "Translate the 4 English medium-lab docs into Khmer (km). Depends on FEAT-001. Khmer is its own feature because its style differs markedly: the existing km/btc-features.md keeps technical terms (secp256k1, hash, P2PKH, Base58Check, ECDSA) in English/Latin inline, uses `---` separators, and heavily tabulates content. 4 files under translations/km/.",
+  "status": "pending",
+  "steps": [
+    "Read translations/km/btc-features.md and one other km file to absorb the Khmer style: Khmer prose with Latin technical terms kept inline, tables for field lists, code fences untouched.",
+    "Write km/medium-overview.md, km/medium-bitcoin.md, km/medium-ethereum.md, km/medium-solana.md — translate prose/headings/table headers into Khmer (ភាសាខ្មែរ); keep every code block, command, hex output, address, and inline technical term exactly as in the English source.",
+    "Each file complete, same structure as the English source, ~80%+ of English line count."
+  ],
+  "acceptance_criteria": [
+    "4 files exist: translations/km/medium-{overview,bitcoin,ethereum,solana}.md",
+    "Khmer prose present in headings and paragraphs; code fences byte-identical to English source",
+    "GET /km/medium-* all return 200, no fallback notice"
+  ],
+  "verification": [
+    "curl matrix for /km/medium-overview /km/medium-bitcoin /km/medium-ethereum /km/medium-solana — all 200, bodies contain Khmer script ( U+1780 range), no 'showing English' notice",
+    "The km home card / dynamic count now shows 14 documents"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

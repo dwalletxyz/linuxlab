@@ -1,0 +1,24 @@
+{
+  "id": "FEAT-004",
+  "type": "docs",
+  "description": "Translate the 4 English medium-lab docs into Japanese (ja), Korean (ko), and Chinese (zh). Depends on FEAT-001. Creates 12 files under translations/ja/, ko/, zh/. CJK languages are grouped because they share the same convention (prose fully translated, all code/commands/hex kept in English, technical protocol terms often kept in Latin script).",
+  "status": "pending",
+  "steps": [
+    "Read translations/ja/btc-features.md, ko/btc-features.md, zh/btc-features.md to match each language's existing style (e.g. how Japanese uses 「」 or how Chinese keeps terms like Base58Check).",
+    "For each of ja, ko, zh: write medium-overview.md, medium-bitcoin.md, medium-ethereum.md, medium-solana.md, fully translating the English sources — headings, prose, table headers, key-term explanations; code blocks, commands, hex, addresses, inline code stay in English verbatim.",
+    "Keep protocol names (BIP32, BIP39, P2WPKH, keccak256, RLP, EIP-155, EIP-712, ABI, PDA, SPL, Borsh, Ed25519, Bech32) in Latin script, matching existing CJK files.",
+    "Each file complete, same structure as the English source."
+  ],
+  "acceptance_criteria": [
+    "12 files exist: translations/{ja,ko,zh}/medium-{overview,bitcoin,ethereum,solana}.md",
+    "Structure preserved (all English headings have translated equivalents; no skipped sections)",
+    "Code fences identical to English source",
+    "GET /ja/medium-*, /ko/medium-*, /zh/medium-* all return 200 with no fallback notice"
+  ],
+  "verification": [
+    "curl matrix for 12 lang/doc combos — all HTTP 200, bodies contain CJK prose, none contain 'showing English'",
+    "wc -l all 12 files — none drastically shorter than the English source (< 60% would signal a stub)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

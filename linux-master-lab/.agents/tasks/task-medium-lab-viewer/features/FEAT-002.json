@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Extend /home/hakara/Documents/auto-linux/linux-master-lab/web-viewer/server.py so the viewer serves the 4 new medium-lab docs, has an English (en) language, a dynamic per-language document count, and an English fallback when a translation is missing. Depends on FEAT-001 (the en/ source files must exist).",
+  "status": "pending",
+  "steps": [
+    "In web-viewer/server.py, add to DOCS: 'medium-overview': 'Medium Lab Overview', 'medium-bitcoin': 'Bitcoin Medium Lab', 'medium-ethereum': 'Ethereum Medium Lab', 'medium-solana': 'Solana Medium Lab'.",
+    "Add to DOC_ICONS: medium-overview '🧭', medium-bitcoin '₿', medium-ethereum 'Ξ', medium-solana '◎'.",
+    "Add to DOC_GROUPS a new group '🧪 Medium Lab (Deeper)' with ['medium-overview','medium-bitcoin','medium-ethereum','medium-solana'] (after the existing '⛓ Blockchain Features' group).",
+    "Add English to LANGUAGES as the FIRST entry: \"en\": {\"name\": \"English\", \"english\": \"English\", \"flag\": \"🇬🇧\"} — first so it renders first on the home grid and the lang tabs fit (tabs are a 3-col grid; 7 langs fit in 3 rows).",
+    "In render_home(), replace the hardcoded '<div class=\"card-count\">10 documents</div>' with a dynamic count: number of .md files in TRANS_DIR/<code>/ (e.g. sum(1 for _ in (TRANS_DIR / code).glob('*.md'))), displayed as '<N> documents'. Wrap in a helper function count_docs(code) returning 0 safely if the dir is missing.",
+    "In do_GET's doc branch: if the requested language's file is missing, fall back to TRANS_DIR/en/<doc_key>.md — if that exists, render it with a visible notice above the article: '⚠️ This document is not yet translated in <language English name> — showing English.' (get the English name from LANGUAGES[lang]['english']). Keep the article's lang attribute as the fallback content's own language ('en'). If neither file exists, keep the existing 404.",
+    "Keep all other behavior unchanged (md_to_html, DOC_GROUPS order for old docs, existing 6 languages)."
+  ],
+  "acceptance_criteria": [
+    "python3 ast.parse of server.py succeeds",
+    "GET / returns 200 and shows 7 language cards including English with a dynamic document count (11 for languages having the 4 new docs, 10 for ones not yet — counts update as later FEATs add translations)",
+    "GET /en/medium-overview, /en/medium-bitcoin, /en/medium-ethereum, /en/medium-solana all return 200 with the rendered English study guides",
+    "GET /km/medium-overview (before Khmer translation exists) returns 200, shows the English fallback notice, and renders the English content",
+    "Existing 10 docs still render for all 6 original languages (spot-check /fr/btc-features, /km/crypto-basics → 200)"
+  ],
+  "verification": [
+    "python3 -c \"import ast; ast.parse(open('/home/hakara/Documents/auto-linux/linux-master-lab/web-viewer/server.py').read())\"",
+    "cd web-viewer && python3 server.py & sleep 1; curl -s -o /dev/null -w '%{http_code}\\n' http://localhost:8765/ ; curl -s -o /dev/null -w '%{http_code}\\n' http://localhost:8765/en/medium-overview ; curl -s http://localhost:8765/en/medium-bitcoin | head -c 400 ; kill %1"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}
