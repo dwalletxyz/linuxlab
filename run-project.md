@@ -2,6 +2,10 @@
 
 ---
 
+cd /home/hakara/Documents/auto-linux/linux-master-lab/web-viewer
+bash start.sh
+
+
 ## 🧠 Knowledge Graph (LightRAG)
 
 Explore the entire project as an AI-queryable knowledge graph.
@@ -117,7 +121,30 @@ glow day-10-crypto/blockchain/solana/sol-features.md
 less day-10-crypto/notes/crypto-basics.md
 ```
 
-## View translations (all 6 languages)
+## View translations in the BROWSER (recommended for Khmer/CJK)
+
+```bash
+cd /home/hakara/Documents/auto-linux/linux-master-lab/web-viewer
+bash start.sh
+```
+
+Browser opens automatically to http://localhost:8765
+Press Ctrl+C in the terminal to stop the server.
+
+Direct URLs:
+- http://localhost:8765           ← home (all languages)
+- http://localhost:8765/km        ← Khmer documents
+- http://localhost:8765/km/crypto-basics
+- http://localhost:8765/km/btc-features
+- http://localhost:8765/id        ← Indonesian
+- http://localhost:8765/ja        ← Japanese
+- http://localhost:8765/ko        ← Korean
+- http://localhost:8765/zh        ← Chinese
+- http://localhost:8765/fr        ← French
+
+---
+
+## View translations in terminal (fallback)
 
 ```bash
 # Interactive language + document picker
