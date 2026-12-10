@@ -1,0 +1,33 @@
+INFO: [] Created new empty graph file: /home/hakara/Documents/auto-linux/knowledge-graph/storage/graph_chunk_entity_relation.graphml
+INFO: Role LLM Configuration (initialized):
+INFO:  - extract: None/None, host=None, max_async=4, timeout=240
+INFO:  - keyword: None/None, host=None, max_async=4, timeout=240
+INFO:  - query: None/None, host=None, max_async=4, timeout=240
+INFO:  - vlm: None/None, host=None, max_async=4, timeout=240
+INFO: [_lightrag_config] Process 212542 KV load config with 0 records
+WARNING: Bound this deployment to a new JSON configuration group (identity 6753083b-dad9-478c-939c-4a7ff1fe228d); the anchor is /home/hakara/Documents/auto-linux/knowledge-graph/storage/config_storage_anchor.json. No anchor and no configuration snapshot were on record, which is expected on a first start or after the anchor was deliberately deleted. If this deployment has run before, WORKING_DIR did not persist and every recorded baseline is gone. Configuration selected now: JsonKVStorage at /home/hakara/Documents/auto-linux/knowledge-graph/storage.
+INFO: [] Registered this workspace's JSON configuration snapshot JsonKVStorage at /home/hakara/Documents/auto-linux/knowledge-graph/storage in the group 6753083b-dad9-478c-939c-4a7ff1fe228d
+INFO: [] Process 212542 KV load full_docs with 0 records
+INFO: [] Process 212542 KV load text_chunks with 0 records
+INFO: [] Process 212542 KV load full_entities with 0 records
+INFO: [] Process 212542 KV load full_relations with 0 records
+INFO: [] Process 212542 KV load entity_chunks with 0 records
+INFO: [] Process 212542 KV load relation_chunks with 0 records
+INFO:nano-vectordb:Init {'embedding_dim': 768, 'metric': 'cosine', 'storage_file': '/home/hakara/Documents/auto-linux/knowledge-graph/storage/vdb_entities.json'} 0 data
+INFO:nano-vectordb:Init {'embedding_dim': 768, 'metric': 'cosine', 'storage_file': '/home/hakara/Documents/auto-linux/knowledge-graph/storage/vdb_relationships.json'} 0 data
+INFO:nano-vectordb:Init {'embedding_dim': 768, 'metric': 'cosine', 'storage_file': '/home/hakara/Documents/auto-linux/knowledge-graph/storage/vdb_chunks.json'} 0 data
+INFO: [] Process 212542 KV load llm_response_cache with 0 records
+INFO: [] Process 212542 doc status load doc_status with 0 records
+
+📁 Found 115 files to ingest from /home/hakara/Documents/auto-linux
+
+✅ Ollama running. Models: nomic-embed-text:latest, llama3.2:latest
+🔧 Initializing LightRAG...
+🚀 Ingesting 115 documents...
+
+Building graph:   0%|          | 0/115 [00:00<?, ?file/s]INFO: Processing 1 document(s)
+INFO: Parsing (native): doc-d4fc354221cd6536656b210762ba4cb5
+INFO: Extracting stage 1/1: unknown_source
+INFO: Processing d-id: doc-d4fc354221cd6536656b210762ba4cb5
+INFO: Chunking F(legacy): size=1200, split_only=False, overlap=100, doc_id: doc-d4fc354221cd6536656b210762ba4cb5
+INFO: extract LLM func: 4 new workers initialized (Timeouts: Func: 240s, Worker: 480s, Health Check: 495s)

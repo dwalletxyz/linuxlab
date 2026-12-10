@@ -103,14 +103,38 @@ bash day-10-crypto/tools/encode-decode.sh        # interactive menu
 ## Read the notes (no terminal needed)
 
 ```bash
-cat day-10-crypto/notes/crypto-basics.md
-cat day-10-crypto/notes/bitcoin-crypto.md
-cat day-10-crypto/notes/ethereum-crypto.md
-cat day-10-crypto/notes/solana-crypto.md
-cat day-10-crypto/tools/crypto-cheatsheet.md
-cat day-10-crypto/blockchain/bitcoin/btc-features.md
-cat day-10-crypto/blockchain/ethereum/eth-features.md
-cat day-10-crypto/blockchain/solana/sol-features.md
+# Use glow for beautiful rendered markdown (installed)
+glow day-10-crypto/notes/crypto-basics.md
+glow day-10-crypto/notes/bitcoin-crypto.md
+glow day-10-crypto/notes/ethereum-crypto.md
+glow day-10-crypto/notes/solana-crypto.md
+glow day-10-crypto/tools/crypto-cheatsheet.md
+glow day-10-crypto/blockchain/bitcoin/btc-features.md
+glow day-10-crypto/blockchain/ethereum/eth-features.md
+glow day-10-crypto/blockchain/solana/sol-features.md
+
+# Or plain less
+less day-10-crypto/notes/crypto-basics.md
+```
+
+## View translations (all 6 languages)
+
+```bash
+# Interactive language + document picker
+bash translate.sh
+
+# Jump straight to a language
+bash translate.sh km    # Khmer
+bash translate.sh id    # Bahasa Indonesia
+bash translate.sh ja    # Japanese
+bash translate.sh ko    # Korean
+bash translate.sh zh    # Chinese
+bash translate.sh fr    # French
+
+# Open one specific document directly
+bash translate.sh km crypto-basics
+bash translate.sh zh btc-features
+bash translate.sh fr cheatsheet
 ```
 
 ---

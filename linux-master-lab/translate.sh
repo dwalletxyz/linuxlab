@@ -18,12 +18,12 @@ declare -A LANG_NAME=(
   [fr]="Français  French"
 )
 declare -A LANG_FLAG=(
-  [km]="🇰🇭"
-  [id]="🇮🇩"
-  [ja]="🇯🇵"
-  [ko]="🇰🇷"
-  [zh]="🇨🇳"
-  [fr]="🇫🇷"
+  [km]="[KH]"
+  [id]="[ID]"
+  [ja]="[JP]"
+  [ko]="[KR]"
+  [zh]="[CN]"
+  [fr]="[FR]"
 )
 
 LANGS=(km id ja ko zh fr)
@@ -47,22 +47,27 @@ FILE_KEYS=(crypto-basics bitcoin-crypto ethereum-crypto solana-crypto lab-readme
 # ── pager helper ───────────────────────────────────────────────
 view_file() {
   local path="$1"
-  local lang="$2"
   if [ ! -f "$path" ]; then
-    echo -e "\n  ${RED}File not found: $path${NC}"
-    echo -e "  ${YELLOW}Translation may not exist yet for this language/file combo.${NC}"
-    echo -ne "\n  Press Enter..."; read -r
+    echo ""
+    echo -e "  ${RED}File not found: $path${NC}"
+    echo -e "  ${YELLOW}Translation not available for this selection.${NC}"
+    echo ""
+    echo -ne "  Press Enter to return..."; read -r
     return
   fi
 
-  # Try glow (markdown renderer) → bat → less → cat
+  # Render at 120 cols regardless of terminal width — tables need
+  # the extra room for multi-byte Khmer/CJK column content.
+  # less flags:
+  #   -R  = pass ANSI colour codes through
+  #   -S  = chop long lines (no line-wrapping — prevents text smear)
+  #   -X  = don't clear screen on exit
+  #   -F  = quit immediately if everything fits in one screen
+  #   -c  = repaint from top (clean redraws on resize)
   if command -v glow &>/dev/null; then
-    glow -p "$path"
-  elif command -v bat &>/dev/null; then
-    bat --paging=always --style=full "$path"
+    glow --width 120 --style dark "$path" | less -RSXFc
   else
-    # less with UTF-8 support
-    LESSCHARSET=utf-8 less -R "$path"
+    LESSCHARSET=utf-8 less -RSXFc "$path"
   fi
 }
 
@@ -92,9 +97,9 @@ doc_menu() {
   while true; do
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "  ╔══════════════════════════════════════════════════════╗"
-    printf  "  ║  %s  %-47s║\n" "$flag" "$name"
-    echo "  ╚══════════════════════════════════════════════════════╝"
+    echo "  ════════════════════════════════════════════════════════"
+    echo -e "  ${flag}  ${name}"
+    echo "  ════════════════════════════════════════════════════════"
     echo -e "${NC}"
     echo -e "  ${BOLD}Choose a document to read:${NC}"
     echo ""
@@ -120,16 +125,16 @@ doc_menu() {
     read -r choice
 
     case "$choice" in
-      1)  view_file "$(get_path crypto-basics   "$lang")" "$lang" ;;
-      2)  view_file "$(get_path bitcoin-crypto  "$lang")" "$lang" ;;
-      3)  view_file "$(get_path ethereum-crypto "$lang")" "$lang" ;;
-      4)  view_file "$(get_path solana-crypto   "$lang")" "$lang" ;;
-      5)  view_file "$(get_path lab-readme      "$lang")" "$lang" ;;
-      6)  view_file "$(get_path day10-readme    "$lang")" "$lang" ;;
-      7)  view_file "$(get_path cheatsheet      "$lang")" "$lang" ;;
-      8)  view_file "$(get_path btc-features    "$lang")" "$lang" ;;
-      9)  view_file "$(get_path eth-features    "$lang")" "$lang" ;;
-      10) view_file "$(get_path sol-features    "$lang")" "$lang" ;;
+      1)  view_file "$(get_path crypto-basics   "$lang")"; clear ;;
+      2)  view_file "$(get_path bitcoin-crypto  "$lang")"; clear ;;
+      3)  view_file "$(get_path ethereum-crypto "$lang")"; clear ;;
+      4)  view_file "$(get_path solana-crypto   "$lang")"; clear ;;
+      5)  view_file "$(get_path lab-readme      "$lang")"; clear ;;
+      6)  view_file "$(get_path day10-readme    "$lang")"; clear ;;
+      7)  view_file "$(get_path cheatsheet      "$lang")"; clear ;;
+      8)  view_file "$(get_path btc-features    "$lang")"; clear ;;
+      9)  view_file "$(get_path eth-features    "$lang")"; clear ;;
+      10) view_file "$(get_path sol-features    "$lang")"; clear ;;
       b|B) return ;;
     esac
   done
@@ -140,7 +145,7 @@ if [ $# -eq 2 ]; then
   lang="$1"; key="$2"
   path="$(get_path "$key" "$lang")"
   if [ -f "$path" ]; then
-    view_file "$path" "$lang"
+    view_file "$path"
   else
     echo "File not found: $path"
   fi
@@ -164,9 +169,9 @@ fi
 while true; do
   clear
   echo -e "${CYAN}${BOLD}"
-  echo "  ╔══════════════════════════════════════════════════════╗"
-  echo "  ║   🌍  LINUX MASTER LAB — TRANSLATION VIEWER         ║"
-  echo "  ╚══════════════════════════════════════════════════════╝"
+  echo "  ════════════════════════════════════════════════════════"
+  echo "  🌍  LINUX MASTER LAB — TRANSLATION VIEWER"
+  echo "  ════════════════════════════════════════════════════════"
   echo -e "${NC}"
   echo -e "  ${BOLD}Select a language:${NC}"
   echo ""
@@ -189,6 +194,6 @@ while true; do
     4) doc_menu ko ;;
     5) doc_menu zh ;;
     6) doc_menu fr ;;
-    q|Q) echo -e "\n  ${GREEN}ល្អ! Bagus! お疲れ! 수고했어요! 再见! Au revoir!${NC}\n"; exit 0 ;;
+    q|Q) echo -e "\n  ${GREEN}Goodbye! / Au revoir! / Mata ne! / Annyeong! / Zaijian! / Lia haoy!${NC}\n"; exit 0 ;;
   esac
 done

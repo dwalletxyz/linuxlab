@@ -1,79 +1,70 @@
-# 🧪 Linux Master Lab
-## បរិស្ថានអនុវត្តប្រចាំថ្ងៃ
-
-ផ្អែកលើ: `mastering-linux-mastery.md`
-វេទិកា: Kali Linux
-គោលដៅ: ធ្វើជាម្ចាស់ Linux តាមរយៈការអនុវត្តប្រចាំថ្ងៃ មិនមែនតែអានប៉ុណ្ណោះ។
+# Linux Master Lab — ការណែនាំ
 
 ---
 
-## 📁 រចនាសម្ព័ន្ធ Lab
+## គោលបំណង
+
+ធ្វើជាម្ចាស់ Linux តាមរយៈការអនុវត្តប្រចាំថ្ងៃ — **15 ទៅ 30 នាទីក្នុងមួយថ្ងៃ**
+
+---
+
+## រចនាសម្ព័ន្ធ
 
 ```
 linux-master-lab/
-├── README.md               ← អ្នកស្ថិតនៅទីនេះ
-├── lab.sh                  ← បើកដំណើរការ lab menu
-├── progress.json           ← ទិន្នន័យតាមដានវឌ្ឍនភាព
-├── day-01-navigation/      ← លំហាត់ ថ្ងៃទី ១
-├── day-02-files/           ← លំហាត់ ថ្ងៃទី ២
-├── day-03-permissions/     ← លំហាត់ ថ្ងៃទី ៣
-├── day-04-text/            ← លំហាត់ ថ្ងៃទី ៤
-├── day-05-processes/       ← លំហាត់ ថ្ងៃទី ៥
-├── day-06-networking/      ← លំហាត់ ថ្ងៃទី ៦
-├── day-07-scripting/       ← លំហាត់ ថ្ងៃទី ៧
-├── day-08-ssh/             ← លំហាត់ ថ្ងៃទី ៨
-├── day-09-web/             ← លំហាត់ ថ្ងៃទី ៩
-├── day-10-crypto/          ← លំហាត់ ថ្ងៃទី ១០ (គ្រីបតូ + Blockchain)
-├── day-11-binary/          ← លំហាត់ ថ្ងៃទី ១១
-├── day-12-privesc/         ← លំហាត់ ថ្ងៃទី ១២
-├── day-13-firewall/        ← លំហាត់ ថ្ងៃទី ១៣
-├── day-14-forensics/       ← លំហាត់ ថ្ងៃទី ១៤
-├── challenges/             ← ព្យាបាល CTF-style
-├── targets/                ← ឯកសារគោលដៅ
-├── logs/                   ← ឯកសារ log គំរូ
-├── scripts/                ← Scripts របស់អ្នក
-└── tools/                  ← ឧបករណ៍ជំនួយ
+├── lab.sh              ← menu ចំបង
+├── progress.json       ← តាមដានពិន្ទុ
+├── day-01-navigation/  ← ការរុករក
+├── day-02-files/       ← ប្រតិបត្តិការ files
+├── day-03-permissions/ ← permissions
+├── day-04-text/        ← text processing
+├── day-05-processes/   ← processes
+├── day-06-networking/  ← networking
+├── day-07-scripting/   ← shell scripting
+├── day-08-ssh/         ← SSH
+├── day-09-web/         ← web tools
+├── day-10-crypto/      ← គ្រីបតូ + Blockchain
+├── day-11-binary/      ← binary analysis
+├── day-12-privesc/     ← privilege escalation
+├── day-13-firewall/    ← firewall
+├── day-14-forensics/   ← forensics
+├── challenges/         ← CTF challenges
+└── tools/              ← ឧបករណ៍ជំនួយ
 ```
 
 ---
 
-## 🚀 របៀបចាប់ផ្តើម
+## ចាប់ផ្តើម
 
 ```bash
 cd /home/hakara/Documents/auto-linux/linux-master-lab
 bash lab.sh
 ```
 
----
-
-## 📅 ការងារប្រចាំថ្ងៃ (១៥–៣០ នាទី/ថ្ងៃ)
-
-១. បើក `bash lab.sh` → ជ្រើសថ្ងៃថ្ងៃនេះ
-២. អានឯកសារ exercise
-៣. បំពេញការងារនីមួយៗក្នុង terminal
-៤. ដំណើរការ checker ដើម្បីផ្ទៀងផ្ទាត់ចម្លើយ
-៥. ចុះឈ្មោះថ្ងៃបញ្ចប់
+ជំហាន:
+1. ជ្រើស ថ្ងៃ → អានការណែនាំ
+2. ធ្វើការងារក្នុង terminal
+3. ដំណើរការ checker → ពិនិត្យចម្លើយ
+4. ពិន្ទុ save ទៅ progress.json ដោយស្វ័យប្រវត្តិ
 
 ---
 
-## 🌍 មើលការបកប្រែ
+## ការបកប្រែ (6 ភាសា)
 
 ```bash
-# បើកកម្មវិធីមើលការបកប្រែ
-bash translate.sh
-
-# ឬផ្ទាល់តាមភាសា
-bash translate.sh km    # ភាសាខ្មែរ
-bash translate.sh id    # Bahasa Indonesia
-bash translate.sh ja    # 日本語
-bash translate.sh ko    # 한국어
-bash translate.sh zh    # 中文
-bash translate.sh fr    # Français
+bash translate.sh      # menu ជ្រើសភាសា
+bash translate.sh km   # ភាសាខ្មែរ
+bash translate.sh id   # Bahasa Indonesia
+bash translate.sh ja   # 日本語
+bash translate.sh ko   # 한국어
+bash translate.sh zh   # 中文
+bash translate.sh fr   # Français
 ```
 
 ---
 
-## 🏆 វឌ្ឍនភាព
+## ពិន្ទុ
 
-តាមដានវឌ្ឍនភាពក្នុង `progress.json`។
-ដំណើរការ `bash tools/progress.sh` ដើម្បីមើល dashboard។
+```bash
+bash tools/progress.sh   # dashboard ពិន្ទុ
+```

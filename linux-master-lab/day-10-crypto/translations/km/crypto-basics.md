@@ -1,100 +1,108 @@
-# 🔑 មូលដ្ឋានគ្រឹះនៃគ្រីបតូ — ឧបករណ៍ Linux
+# មូលដ្ឋានគ្រឹះនៃគ្រីបតូ — ឧបករណ៍ Linux
 
-## ១. ការ Hash (Hashing)
+---
 
-អនុគមន៍ hash យកទិន្នន័យណាមួយ ហើយបញ្ចេញ digest ដែលមានប្រវែងថេរ។
-លក្ខណៈ​: deterministic (លទ្ធផលតែងតែដូចគ្នា), one-way (ដំណើរការតែមួយទិស), avalanche effect (ការផ្លាស់ប្តូរ ១ bit → លទ្ធផលខុសគ្នាទាំងស្រុង)។
+## ១. ការ Hash
 
-| Algorithm | ប្រវែងលទ្ធផល | ពាក្យបញ្ជា Linux |
-|---|---|---|
-| MD5 | 128-bit / 32 តួ hex | `echo -n 'text' \| md5sum` |
-| SHA-1 | 160-bit / 40 តួ hex | `echo -n 'text' \| sha1sum` |
-| SHA-256 | 256-bit / 64 តួ hex | `echo -n 'text' \| sha256sum` |
-| SHA-512 | 512-bit / 128 តួ hex | `echo -n 'text' \| sha512sum` |
-| RIPEMD-160 | 160-bit / 40 តួ hex | `openssl dgst -ripemd160` |
-| keccak-256 | 256-bit / 64 តួ hex | ប្រើដោយ Ethereum (មិនមែន SHA3-256!) |
+អនុគមន៍ hash យកទិន្នន័យ ហើយបញ្ចេញ digest ដែលមានប្រវែងថេរ។
+
+**លក្ខណៈ:**
+- deterministic — input ដូចគ្នា → output ដូចគ្នា
+- one-way — មិនអាចបញ្ច្រាស
+- avalanche effect — ១ bit ផ្លាស់ → output ខុសគ្នាទាំងស្រុង
+
+**ប្រវែង Hash:**
+
+| Algorithm | ប្រវែង |
+|---|---|
+| MD5 | 128-bit / 32 hex |
+| SHA-1 | 160-bit / 40 hex |
+| SHA-256 | 256-bit / 64 hex |
+| SHA-512 | 512-bit / 128 hex |
+| RIPEMD-160 | 160-bit / 40 hex |
+| keccak-256 | 256-bit / 64 hex |
+
+**ពាក្យបញ្ជា:**
 
 ```bash
-# Hash string មួយ
-echo -n 'hello' | sha256sum
+echo -n 'text' | md5sum
+echo -n 'text' | sha1sum
+echo -n 'text' | sha256sum
+echo -n 'text' | sha512sum
+openssl dgst -ripemd160 file.txt
+```
 
-# Hash ឯកសារ ហើយពិនិត្យភាពត្រឹមត្រូវ
+**ពិនិត្យ file:**
+
+```bash
 sha256sum /path/to/file > file.sha256
 sha256sum -c file.sha256
 ```
 
 ---
 
-## ២. ការ Encode (Encoding) — មិនមែនការ Encrypt
+## ២. Encoding — មិនមែន Encryption
 
-Encoding គឺជាការបំប្លែងដែលអាចដំណើរការបញ្ច្រាស​ — វាផ្លាស់ប្តូរទម្រង់ ប៉ុន្តែមិនបង្ហែកព័ត៌មានសម្ងាត់ទេ។
+Encoding ផ្លាស់ប្តូរ **ទម្រង់** ប៉ុណ្ណោះ — មិនបំបែកព័ត៌មានសម្ងាត់ទេ។
+មានអាច decode បញ្ច្រាស។
 
-| Encoding | គោលបំណង | ពាក្យបញ្ជា Linux |
-|---|---|---|
-| Base64 | ដឹកជញ្ជូន text ដែលមានសុវត្ថិភាព | `echo -n 'text' \| base64` |
-| Hex (xxd) | ពិនិត្យ bytes | `echo -n 'AB' \| xxd -p` |
-| URL encode | HTTP query strings | `python3 -c "import urllib.parse; print(urllib.parse.quote('a b'))"` |
-| ROT13 | Caesar cipher (ផ្លាស់ ១៣) | `echo 'text' \| tr 'A-Za-z' 'N-ZA-Mn-za-m'` |
+| Encoding | គោលបំណង |
+|---|---|
+| Base64 | ដឹកជញ្ជូន binary ជា text |
+| Hex (xxd) | ពិនិត្យ bytes |
+| URL encode | HTTP query |
+| ROT13 | Caesar cipher +13 |
 
 ```bash
-# Base64 ទៅ​ ហើយ​ ត្រឡប់មកវិញ
-echo -n 'Kali Linux' | base64 | base64 -d
-
-# Hex dump
-echo -n 'hello' | xxd
-echo -n 'hello' | xxd -p        # hex ធម្មតា
+echo -n 'Hello' | base64
+echo 'SGVsbG8=' | base64 -d
+echo -n 'AB' | xxd -p
+echo 'text' | tr 'A-Za-z' 'N-ZA-Mn-za-m'
 ```
 
 ---
 
-## ៣. ការ Encrypt តែម្ខាង (Symmetric Encryption)
+## ៣. Symmetric Encryption
 
-គ្រាប់ចុចតែមួយ ប្រើទាំង encrypt និង decrypt។ លឿន។ ប្រើសម្រាប់ទិន្នន័យច្រើន។
+key ដូចគ្នា encrypt និង decrypt — លឿន — សម្រាប់ data ច្រើន។
 
 ```bash
-# Encrypt ឯកសារ ជាមួយ AES-256-CBC
-openssl enc -aes-256-cbc -pbkdf2 -in plaintext.txt -out encrypted.bin
+# Encrypt
+openssl enc -aes-256-cbc -pbkdf2 -in plain.txt -out cipher.bin
 
 # Decrypt
-openssl enc -aes-256-cbc -pbkdf2 -d -in encrypted.bin -out decrypted.txt
+openssl enc -aes-256-cbc -pbkdf2 -d -in cipher.bin -out plain.txt
 
-# បង្កើត key ចៃដន្យ 256-bit (hex)
+# Random key 256-bit
 openssl rand -hex 32
 ```
 
 ---
 
-## ៤. ការ Encrypt ពីរផ្នែក (Asymmetric / Public-Key)
+## ៤. Asymmetric / Public-Key
 
-គ្រាប់ចុចពីរ​: **private key** (សំងាត់) និង **public key** (ចែករំលែក)។
-- Encrypt ជាមួយ public key → មានតែ private key ទើបអាច decrypt
-- Sign ជាមួយ private key → អ្នកណាដែលមាន public key អាចផ្ទៀងផ្ទាត់
+**private key** (សំងាត់) + **public key** (ចែករំលែក)
+
+- Encrypt ជាមួយ public key → private key ទើបអាច decrypt
+- Sign ជាមួយ private key → public key ផ្ទៀងផ្ទាត់
 
 ```bash
-# បង្កើត RSA 2048-bit keypair
 openssl genrsa -out private.pem 2048
 openssl rsa -in private.pem -pubout -out public.pem
 
-# Encrypt
-openssl rsautl -encrypt -pubin -inkey public.pem -in msg.txt -out msg.enc
-
-# Decrypt
-openssl rsautl -decrypt -inkey private.pem -in msg.enc -out msg.txt
-
-# Sign
 openssl dgst -sha256 -sign private.pem -out sig.bin msg.txt
-
-# Verify
 openssl dgst -sha256 -verify public.pem -signature sig.bin msg.txt
 ```
 
 ---
 
-## ៥. សេចក្តីសន្និដ្ឋាន
+## ៥. សន្និដ្ឋាន
 
-- **Hash** = ស្នាមម្រាមដៃ, ផ្លូវតែមួយទិស, គ្មាន key
-- **Encoding** = ផ្លាស់ប្តូរទម្រង់, គ្មានសម្ងាត់, អាចបញ្ច្រាសបាន
-- **Symmetric** = key ចែករំលែកតែមួយ, លឿន
-- **Asymmetric** = គូ key, យឺតជាង, ប្រើសម្រាប់ signature និងការផ្លាស់ប្តូរ key
-- **secp256k1** = elliptic curve ប្រើដោយ Bitcoin និង Ethereum
-- **ed25519** = elliptic curve ប្រើដោយ Solana (លឿន, signature តូច)
+| ប្រភេទ | លក្ខណៈ |
+|---|---|
+| Hash | ស្នាមម្រាមដៃ, one-way, គ្មាន key |
+| Encoding | ផ្លាស់ទម្រង់, គ្មានសម្ងាត់, reversible |
+| Symmetric | key តែមួយ, លឿន |
+| Asymmetric | គូ key, យឺត, sign + exchange |
+| secp256k1 | curve Bitcoin + Ethereum |
+| ed25519 | curve Solana (លឿន, signature តូច) |

@@ -1,84 +1,114 @@
-# ◎ ស្ថាបត្យកម្មគ្រីបតូ Solana
+# Solana — ស្ថាបត្យកម្មគ្រីបតូ
 
-## Elliptic Curve​: Ed25519 (Curve25519)
+---
 
-Solana ប្រើ **Ed25519** — family curve ខុសពី Bitcoin/Ethereum។
+## Elliptic Curve: Ed25519
 
-| លក្ខណៈ | តម្លៃ |
+| លក្ខណៈ | ព័ត៌មាន |
 |---|---|
-| Curve | Twisted Edwards form of Curve25519 |
-| Field | 255-bit prime: 2²⁵⁵ − 19 |
-| ទំហំ key | Private 32 bytes, Public 32 bytes |
-| ទំហំ signature | 64 bytes |
+| Curve | Twisted Edwards of Curve25519 |
+| Field | 2²⁵⁵ − 19 |
+| Private key | 32 bytes (seed) |
+| Public key | 32 bytes |
+| Signature | 64 bytes (deterministic) |
 | Algorithm | EdDSA |
 
-គុណសម្បត្តិ​:
-- **Deterministic** — គ្មាន random nonce
-- **លឿន** — batch verification មានប្រសិទ្ធភាព
-- **តូច** — 64-byte signature (secp256k1 DER ~71 bytes)
-- **ធន់ Timing attacks**
+**គុណសម្បត្តិ vs secp256k1:**
+- Deterministic — គ្មាន random nonce
+- លឿន — batch verify មានប្រសិទ្ធភាព
+- Signature តូច — 64 bytes (ECDSA DER ~71 bytes)
+- ធន់ timing attacks
 
 ---
 
 ## ការបង្កើត Keypair
 
 ```bash
-# បង្កើត ed25519 keypair ជាមួយ OpenSSL
-openssl genpkey -algorithm ed25519 -out sol-private.pem
-openssl pkey -in sol-private.pem -pubout -out sol-public.pem
+openssl genpkey -algorithm ed25519 -out sol-priv.pem
+openssl pkey -in sol-priv.pem -pubout -out sol-pub.pem
+openssl pkey -in sol-priv.pem -text -noout
+```
 
-# ប្រសិនបើ solana CLI ត្រូវបានដំឡើង
-solana-keygen new --outfile ~/solana-keypair.json
-solana-keygen pubkey ~/solana-keypair.json
+ប្រសិនបើ Solana CLI ត្រូវបានដំឡើង:
+
+```bash
+solana-keygen new --outfile ~/keypair.json
+solana-keygen pubkey ~/keypair.json
 ```
 
 ---
 
-## Solana Address Format
-
-Address Solana = **public key 32 bytes** ដែល encode ដោយ Base58។
+## Solana Address = Base58(public key)
 
 ```
 Ed25519 Public Key (32 bytes)
-        ↓  Base58 encoding
-Solana Address  (43–44 តួ)
+    ↓  Base58 encode
+Solana Address (43-44 chars)
 ```
 
-ខុសពី Bitcoin (hash + checksum) និង Ethereum (keccak tail) — address Solana **គឺ** public key ផ្ទាល់ (គ្មាន hash)។
+**ខុសពី Bitcoin/Ethereum:**
+- Bitcoin → SHA-256 + RIPEMD-160 + Base58Check
+- Ethereum → keccak-256 tail + 0x hex
+- Solana → **គ្មាន hash** — address IS the public key
 
 ---
 
-## Program Derived Addresses (PDAs)
+## Signature: EdDSA
 
-PDAs ជា addresses ដែលប្រើ deterministic ហើយ **គ្មាន private key**​:
+```
+r = SHA-512(seed_half2 || message)
+R = r × B
+S = (r + SHA-512(R || pubkey || msg) × privkey) mod l
+Signature = R(32) + S(32) = 64 bytes
+```
+
+**Deterministic** — input ដូចគ្នា → signature ដូចគ្នាជានិច្ច
+
+```bash
+openssl pkeyutl -sign -inkey sol-priv.pem \
+  -out sig.bin -rawin -in msg.txt
+
+openssl pkeyutl -verify -pubin -inkey sol-pub.pem \
+  -sigfile sig.bin -rawin -in msg.txt
+```
+
+---
+
+## Program Derived Addresses (PDA)
+
+Address deterministic ដែល **គ្មាន private key**:
 
 ```python
-# ទាញ PDA
 import hashlib
-seed_data = b"".join(seeds) + bytes([nonce]) + program_id + b"ProgramDerivedAddress"
+seed_data = b"".join(seeds) + bytes([nonce]) \
+            + program_id + b"ProgramDerivedAddress"
 pda = hashlib.sha256(seed_data).digest()
 ```
 
 ---
 
-## ការ Hash ក្នុង Solana
+## Proof of History (PoH)
 
-| ករណីប្រើ | Algorithm |
-|---|---|
-| Transaction signatures | SHA-512 (ក្នុង Ed25519) |
-| Program Derived Addresses | SHA-256 |
-| Block hash | SHA-256 |
-| Proof of History (VDF) | SHA-256 ជាច្រើន sequential |
+SHA-256 sequential chain (VDF):
+
+```
+hash_0 = SHA-256(initial_value)
+hash_1 = SHA-256(hash_0)
+hash_2 = SHA-256(hash_1)  ...
+```
+
+- Generation: sequential (parallelization impossible)
+- Verification: parallel (fast)
 
 ---
 
-## ការប្រៀបធៀប​: BTC vs ETH vs SOL
+## ការប្រៀបធៀប: BTC vs ETH vs SOL
 
 | លក្ខណៈ | Bitcoin | Ethereum | Solana |
 |---|---|---|---|
 | Curve | secp256k1 | secp256k1 | Ed25519 |
-| Signature | ECDSA | ECDSA | EdDSA |
-| Address hash | SHA-256 + RIPEMD-160 | keccak-256 | គ្មាន |
-| Encoding | Base58Check | Hex (0x) | Base58 |
-| ទំហំ Signature | ~71 bytes | 65 bytes | 64 bytes |
-| Deterministic | បាទ (RFC 6979) | អាស្រ័យ | តែងតែ |
+| Sig | ECDSA | ECDSA | EdDSA |
+| Address hash | SHA256+RMD160 | keccak-256 | None |
+| Encoding | Base58Check | Hex 0x | Base58 |
+| Sig size | ~71B | 65B | 64B |
+| Deterministic | RFC 6979 | Impl-dep | Always |

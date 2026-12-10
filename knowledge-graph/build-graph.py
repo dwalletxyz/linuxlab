@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """
-build-graph.py
-Ingests every file from the auto-linux project into LightRAG
-and builds a full knowledge graph.
+build-graph.py  —  LightRAG v1.5.x
+Ingests every file from the auto-linux project and builds a knowledge graph.
 
 Usage:
     .venv/bin/python build-graph.py [--dry-run]
@@ -18,7 +17,7 @@ from tqdm import tqdm
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-SCRIPT_DIR  = Path(__file__).parent.resolve()
+SCRIPT_DIR   = Path(__file__).parent.resolve()
 PROJECT_ROOT = SCRIPT_DIR.parent
 STORAGE_DIR  = SCRIPT_DIR / "storage"
 LOGS_DIR     = SCRIPT_DIR / "logs"
@@ -26,100 +25,87 @@ LOGS_DIR     = SCRIPT_DIR / "logs"
 LLM_MODEL   = os.environ.get("LLM_MODEL",   "llama3.2")
 EMBED_MODEL = os.environ.get("EMBED_MODEL",  "nomic-embed-text")
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST",  "http://localhost:11434")
+EMBED_DIM   = int(os.environ.get("EMBED_DIM", "768"))
 
-# File extensions to ingest
 INCLUDE_EXTENSIONS = {".md", ".sh", ".txt"}
-
-# Directories to skip entirely
-SKIP_DIRS = {".git", ".venv", "__pycache__", "storage", "logs", "generated"}
-
-# Files to skip (too noisy or binary)
+SKIP_DIRS  = {".git", ".venv", "__pycache__", "storage", "logs", "generated",
+              "knowledge-graph"}
 SKIP_FILES = {"progress.json"}
 
 # ---------------------------------------------------------------------------
-# Collect files
+# File collection
 # ---------------------------------------------------------------------------
 def collect_files(root: Path) -> list[Path]:
     files = []
     for path in sorted(root.rglob("*")):
-        if path.is_file():
-            # Skip unwanted directories
-            parts = set(path.parts)
-            if parts & {str(SCRIPT_DIR / d) for d in SKIP_DIRS}:
-                continue
-            if any(d in path.parts for d in SKIP_DIRS):
-                continue
-            if path.name in SKIP_FILES:
-                continue
-            if path.suffix in INCLUDE_EXTENSIONS:
-                files.append(path)
+        if not path.is_file():
+            continue
+        if any(d in path.parts for d in SKIP_DIRS):
+            continue
+        if path.name in SKIP_FILES:
+            continue
+        if path.suffix in INCLUDE_EXTENSIONS:
+            files.append(path)
     return files
 
 
 def file_to_document(path: Path) -> str:
-    """
-    Wraps a file's content with rich metadata so the LLM can build
-    a richer knowledge graph.
-    """
     relative = path.relative_to(PROJECT_ROOT)
     try:
         content = path.read_text(encoding="utf-8", errors="replace")
-    except Exception as e:
+    except Exception:
+        return ""
+    if not content.strip():
         return ""
 
-    # Determine the day/topic from the path
-    parts = relative.parts
-    day_tag = ""
-    for p in parts:
-        if p.startswith("day-"):
-            day_tag = p
-            break
+    day_tag = next((p for p in relative.parts if p.startswith("day-")), "general")
 
-    header = f"""# Document: {relative}
-# Type: {path.suffix.lstrip('.').upper()} file
-# Topic area: {day_tag or 'general'}
-# Project: auto-linux / linux-master-lab
-
-"""
+    header = (
+        f"# Document: {relative}\n"
+        f"# Type: {path.suffix.lstrip('.').upper()} file\n"
+        f"# Topic: {day_tag}\n"
+        f"# Project: auto-linux / linux-master-lab\n\n"
+    )
     return header + content
 
 
 # ---------------------------------------------------------------------------
-# LightRAG setup
+# LLM + Embedding functions for Ollama
 # ---------------------------------------------------------------------------
-def make_rag(storage_dir: Path):
-    from lightrag import LightRAG, QueryParam
-    from lightrag.llm.ollama import ollama_model_complete, ollama_embed
+async def ollama_llm(prompt, system_prompt=None, history_messages=None, **kwargs):
+    import ollama as ol
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    if history_messages:
+        messages.extend(history_messages)
+    messages.append({"role": "user", "content": prompt})
+    response = ol.chat(model=LLM_MODEL, messages=messages)
+    return response["message"]["content"]
+
+
+async def ollama_embed(texts: list[str]) -> list[list[float]]:
+    import ollama as ol
+    result = []
+    for text in texts:
+        resp = ol.embeddings(model=EMBED_MODEL, prompt=text)
+        result.append(resp["embedding"])
+    return result
+
+
+def make_rag():
+    from lightrag import LightRAG
     from lightrag.utils import EmbeddingFunc
 
-    async def llm_func(prompt, system_prompt=None, history_messages=[], **kwargs):
-        import ollama as ol
-        messages = []
-        if system_prompt:
-            messages.append({"role": "system", "content": system_prompt})
-        messages += history_messages
-        messages.append({"role": "user", "content": prompt})
-        response = ol.chat(model=LLM_MODEL, messages=messages)
-        return response["message"]["content"]
-
-    async def embed_func(texts: list[str]) -> list[list[float]]:
-        import ollama as ol
-        embeddings = []
-        for text in texts:
-            resp = ol.embeddings(model=EMBED_MODEL, prompt=text)
-            embeddings.append(resp["embedding"])
-        return embeddings
-
-    rag = LightRAG(
-        working_dir=str(storage_dir),
-        llm_model_func=llm_func,
+    return LightRAG(
+        working_dir=str(STORAGE_DIR),
+        llm_model_func=ollama_llm,
         embedding_func=EmbeddingFunc(
-            embedding_dim=768,
+            embedding_dim=EMBED_DIM,
             max_token_size=8192,
-            func=embed_func,
+            func=ollama_embed,
         ),
     )
-    return rag
 
 
 # ---------------------------------------------------------------------------
@@ -135,46 +121,38 @@ async def main(dry_run: bool):
     if dry_run:
         for f in files:
             print(f"  [dry-run] {f.relative_to(PROJECT_ROOT)}")
-        print("\nDry run complete. No data was written.")
+        print(f"\nDry run complete — {len(files)} files, nothing written.")
         return
 
-    # Verify Ollama is reachable
+    # Verify Ollama
     import httpx
     try:
         r = httpx.get(f"{OLLAMA_HOST}/api/tags", timeout=5)
         r.raise_for_status()
         models = [m["name"] for m in r.json().get("models", [])]
-        print(f"✅ Ollama reachable. Available models: {', '.join(models) or 'none pulled yet'}")
+        print(f"✅ Ollama running. Models: {', '.join(models) or 'none'}")
     except Exception as e:
         print(f"❌ Cannot reach Ollama at {OLLAMA_HOST}: {e}")
-        print("   Run: ollama serve  — in a separate terminal, then retry.")
+        print("   Start it with: ollama serve")
         sys.exit(1)
 
     print("🔧 Initializing LightRAG...")
-    rag = make_rag(STORAGE_DIR)
+    rag = make_rag()
+    await rag.initialize_storages()
 
-    # Group files into batches for progress display
-    documents = []
-    skipped = []
-    for path in files:
-        doc = file_to_document(path)
-        if doc.strip():
-            documents.append((path, doc))
-        else:
-            skipped.append(path)
-
+    documents = [(p, file_to_document(p)) for p in files]
+    documents = [(p, d) for p, d in documents if d.strip()]
+    skipped   = len(files) - len(documents)
     if skipped:
-        print(f"⚠️  Skipped {len(skipped)} empty/unreadable files")
+        print(f"⚠️  Skipped {skipped} empty/unreadable files")
 
-    print(f"\n🚀 Ingesting {len(documents)} documents into the knowledge graph...\n")
+    print(f"🚀 Ingesting {len(documents)} documents...\n")
 
     log_path = LOGS_DIR / "ingest.log"
-    errors = []
+    errors   = []
 
     with open(log_path, "w") as logf:
-        logf.write(f"auto-linux knowledge graph ingestion\n")
-        logf.write(f"Files: {len(documents)}\n\n")
-
+        logf.write(f"auto-linux knowledge graph — {len(documents)} files\n\n")
         for path, doc in tqdm(documents, desc="Building graph", unit="file"):
             rel = path.relative_to(PROJECT_ROOT)
             try:
@@ -188,25 +166,24 @@ async def main(dry_run: bool):
 
     print(f"\n{'='*55}")
     print(f"✅ Knowledge graph built!")
-    print(f"   Documents ingested : {len(documents) - len(errors)}")
-    print(f"   Errors             : {len(errors)}")
-    print(f"   Storage            : {STORAGE_DIR}")
-    print(f"   Log                : {log_path}")
+    print(f"   Ingested : {len(documents) - len(errors)}")
+    print(f"   Errors   : {len(errors)}")
+    print(f"   Storage  : {STORAGE_DIR}")
+    print(f"   Log      : {log_path}")
     print(f"{'='*55}\n")
 
     if errors:
-        print("Errors encountered:")
-        for e in errors:
+        print("Errors:")
+        for e in errors[:10]:
             print(f"  {e}")
 
-    print("Next: run  bash start-webui.sh  to explore the graph visually.")
-    print('Or query directly:')
-    print('  .venv/bin/python query-graph.py "What commands are used for file permissions?"')
-    print()
+    print("Next steps:")
+    print("  Visual WebUI  →  bash start-webui.sh  →  http://localhost:9621")
+    print('  Terminal query→  bash query-graph.sh "What is chmod?"')
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Build auto-linux knowledge graph with LightRAG")
-    parser.add_argument("--dry-run", action="store_true", help="List files without ingesting")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     asyncio.run(main(dry_run=args.dry_run))

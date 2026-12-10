@@ -1,0 +1,19 @@
+{
+  "doc-d4fc354221cd6536656b210762ba4cb5": {
+    "content": "# Document: README.md\n# Type: MD file\n# Topic: general\n# Project: auto-linux / linux-master-lab\n\n# linuxlab",
+    "file_path": "unknown_source",
+    "parse_format": "raw",
+    "content_hash": "d4fc354221cd6536656b210762ba4cb5",
+    "chunk_options": {
+      "chunk_token_size": 1200,
+      "fixed_token": {
+        "split_by_character": null,
+        "split_by_character_only": false,
+        "chunk_overlap_token_size": 100
+      }
+    },
+    "create_time": 1796877663,
+    "update_time": 1796877663,
+    "_id": "doc-d4fc354221cd6536656b210762ba4cb5"
+  }
+}

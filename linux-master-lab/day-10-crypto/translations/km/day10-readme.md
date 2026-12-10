@@ -1,42 +1,45 @@
-# 🔐 ថ្ងៃទី ១០ — ห้อง Lab គ្រីបតូ និង Blockchain
+# ថ្ងៃទី ១០ — គ្រីបតូ និង Blockchain
+
+---
 
 ## ទិដ្ឋភាពទូទៅ
 
-Module នេះគ្របដណ្តប់ឧបករណ៍គ្រីបតូ Linux បែបបុរាណ រួមជាមួយការស្វែងយល់ស៊ីជម្រៅ
-អំពីមូលដ្ឋានគ្រឹះគ្រីបតូនៃ blockchain networks ធំៗបី​: **Bitcoin**, **Ethereum**, និង **Solana**។
+Module នេះគ្របដណ្តប់:
+- ឧបករណ៍ Linux cryptography (hashing, encoding, signing)
+- Blockchain 3 ប្រភេទ: **Bitcoin**, **Ethereum**, **Solana**
 
 ---
 
-## 📁 រចនាសម្ព័ន្ធ
+## រចនាសម្ព័ន្ធ
 
 ```
 day-10-crypto/
-├── README.md                   ← ឯកសារនេះ
-├── exercise.sh                 ← ការត្រួតពិនិត្យ (១០ ការងារ)
-├── notes/                      ← កំណត់ចំណាំ
-├── hashes/                     ← Demo hash
-├── keys/                       ← ការបង្កើត key
+├── exercise.sh          ← 10 ការងារ, save ពិន្ទុ
+├── menu.sh              ← menu ពេញ
+├── notes/               ← កំណត់ចំណាំ 4 ឯកសារ
+├── hashes/              ← hash demos
+├── keys/                ← key generation demos
 ├── blockchain/
-│   ├── bitcoin/                ← Bitcoin scripts & docs
-│   ├── ethereum/               ← Ethereum scripts & docs
-│   └── solana/                 ← Solana scripts & docs
-├── challenges/                 ← CTF challenges ៣
-├── tools/                      ← ឧបករណ៍ (hash identifier, encode/decode)
-└── translations/               ← ការបកប្រែ ៦ ភាសា
+│   ├── bitcoin/         ← Bitcoin scripts + docs
+│   ├── ethereum/        ← Ethereum scripts + docs
+│   └── solana/          ← Solana scripts + docs
+├── challenges/          ← challenge 3 ឯកសារ
+├── tools/               ← hash-identifier, encode-decode
+└── translations/        ← 6 ភាសា
 ```
 
 ---
 
-## 🚀 ចាប់ផ្តើមរហ័ស
+## ចាប់ផ្តើម
 
 ```bash
-# Exercise (១០ ការងារ, រក្សាទុកពិន្ទុ)
+# Exercise ប្រចាំថ្ងៃ
 bash exercise.sh
 
-# Menu ពេញលេញ
+# Menu ពេញ
 bash menu.sh
 
-# Demo Blockchain
+# Demo
 bash blockchain/bitcoin/btc-address.sh
 bash blockchain/ethereum/eth-address.sh
 bash blockchain/solana/sol-keygen.sh
@@ -44,15 +47,22 @@ bash blockchain/solana/sol-keygen.sh
 
 ---
 
-## 🎯 គោលដៅសិក្សា
+## គោលដៅ
 
 | ប្រធានបទ | ពាក្យបញ្ជា |
 |---|---|
-| Hashing | md5sum, sha1sum, sha256sum, sha512sum |
-| Encoding | base64, xxd, printf |
-| Symmetric crypto | openssl enc |
-| Asymmetric crypto | openssl genrsa, openssl ec, openssl genpkey |
-| Digital signatures | openssl dgst -sign / -verify |
-| Bitcoin | secp256k1, ECDSA, SHA256, RIPEMD160, Base58Check |
-| Ethereum | secp256k1, ECDSA, keccak256, EIP-191 |
-| Solana | ed25519, Curve25519, base58 keypairs |
+| Hashing | md5sum sha256sum sha512sum |
+| Encoding | base64 xxd |
+| Symmetric | openssl enc |
+| Asymmetric | openssl genrsa, ec, genpkey |
+| Signing | openssl dgst, pkeyutl |
+| Bitcoin | secp256k1, ECDSA, Base58Check |
+| Ethereum | keccak256, EIP-191, EIP-712 |
+| Solana | ed25519, EdDSA, Base58 |
+
+---
+
+## ពិន្ទុ
+
+- Exercise.sh → 10 points → save to progress.json
+- Challenges → practice extra
