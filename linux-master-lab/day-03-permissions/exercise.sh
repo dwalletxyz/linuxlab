@@ -3,144 +3,95 @@
 # DAY 03 — Permissions & Ownership
 # ============================================================
 LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$LAB_DIR/tools/lib.sh"
 WORK="$LAB_DIR/day-03-permissions/workspace"
-GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'
-CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
-score=0
-
-check() {
-  local task="$1"; local expected="$2"; local actual="$3"
-  if [ "$actual" = "$expected" ]; then
-    echo -e "  ${GREEN}✅ CORRECT!${NC} — $task"; score=$((score+1))
-  else
-    echo -e "  ${RED}❌ WRONG${NC}   — $task"
-    echo -e "     Expected: ${GREEN}$expected${NC}  Got: ${RED}$actual${NC}"
-  fi
-}
+score=0; total=10
 
 rm -rf "$WORK" && mkdir -p "$WORK"
 echo "test content" > "$WORK/testfile.txt"
-echo "#!/bin/bash" > "$WORK/script.sh"
-echo "echo hello" >> "$WORK/script.sh"
+printf '#!/bin/bash\necho hello\n' > "$WORK/script.sh"
 
-clear
-echo -e "${CYAN}${BOLD}"
-echo "  ╔══════════════════════════════════════╗"
-echo "  ║   DAY 03 — Permissions & Ownership   ║"
-echo "  ╚══════════════════════════════════════╝"
-echo -e "${NC}"
-echo -e "  ${YELLOW}Workspace: $WORK${NC}"
-echo ""
+day_header "03" "Permissions & Ownership"
+echo -e "  ${DIM}Quick reference:  rwx = 7 | rw- = 6 | r-x = 5 | r-- = 4 | --- = 0${NC}\n"
 
-# TASK 1
-echo -e "${BOLD}  TASK 1: Read /etc/passwd permissions${NC}"
-echo -e "  Run: ${CYAN}stat -c '%a' /etc/passwd${NC}"
-echo -e "  What are the numeric permissions of /etc/passwd?"
-echo -ne "  Your answer: "
-read -r ans1
-expected1=$(stat -c '%a' /etc/passwd)
-check "stat /etc/passwd permissions" "$expected1" "$ans1"
-echo ""
+# ── TASK 1 ───────────────────────────────────────────────────
+exp1=$(stat -c '%a' /etc/passwd)
+ans=$(ask_task 1 "Read numeric permissions of /etc/passwd" \
+  "stat -c '%a' /etc/passwd" \
+  "stat -c '%a' prints NUMERIC permissions (like 644). %a = octal mode. Type the 3-digit number." \
+  "$exp1")
+check_answer "/etc/passwd permissions" "$exp1" "$ans" score
 
-# TASK 2
-echo -e "${BOLD}  TASK 2: Who owns /etc/shadow?${NC}"
-echo -e "  Run: ${CYAN}stat -c '%U' /etc/shadow${NC}"
-echo -ne "  Your answer: "
-read -r ans2
-expected2=$(stat -c '%U' /etc/shadow 2>/dev/null || echo "root")
-check "/etc/shadow owner" "$expected2" "$ans2"
-echo ""
+# ── TASK 2 ───────────────────────────────────────────────────
+exp2=$(stat -c '%U' /etc/shadow 2>/dev/null || echo "root")
+ans=$(ask_task 2 "Who owns /etc/shadow?" \
+  "stat -c '%U' /etc/shadow" \
+  "stat -c '%U' prints the OWNER username. Shadow file stores password hashes — it should be owned by root." \
+  "$exp2")
+check_answer "/etc/shadow owner" "$exp2" "$ans" score
 
-# TASK 3
-echo -e "${BOLD}  TASK 3: chmod numeric${NC}"
-echo -e "  Run: ${CYAN}chmod 755 $WORK/script.sh && stat -c '%a' $WORK/script.sh${NC}"
-echo -e "  What is the numeric permission after chmod 755?"
-echo -ne "  Your answer: "
-read -r ans3
+# ── TASK 3 ───────────────────────────────────────────────────
 chmod 755 "$WORK/script.sh"
-check "chmod 755 → stat %a" "755" "$ans3"
-echo ""
+ans=$(ask_task 3 "Apply chmod 755 and verify" \
+  "chmod 755 $WORK/script.sh && stat -c '%a' $WORK/script.sh" \
+  "chmod 755 = owner:rwx (7), group:r-x (5), others:r-x (5). Verify with stat -c '%a'. Answer: 755" \
+  "755")
+check_answer "chmod 755" "755" "$ans" score
 
-# TASK 4
-echo -e "${BOLD}  TASK 4: chmod symbolic${NC}"
-echo -e "  Run: ${CYAN}chmod 600 $WORK/testfile.txt && stat -c '%a' $WORK/testfile.txt${NC}"
-echo -e "  Numeric permissions after chmod 600?"
-echo -ne "  Your answer: "
-read -r ans4
+# ── TASK 4 ───────────────────────────────────────────────────
 chmod 600 "$WORK/testfile.txt"
-check "chmod 600 → stat %a" "600" "$ans4"
-echo ""
+ans=$(ask_task 4 "Apply chmod 600 and verify" \
+  "chmod 600 $WORK/testfile.txt && stat -c '%a' $WORK/testfile.txt" \
+  "chmod 600 = owner:rw- (6), group:--- (0), others:--- (0). Only the owner can read/write. Answer: 600" \
+  "600")
+check_answer "chmod 600" "600" "$ans" score
 
-# TASK 5
-echo -e "${BOLD}  TASK 5: What does 777 mean?${NC}"
-echo -e "  Which permission does '7' represent in octal notation?"
+# ── TASK 5 ───────────────────────────────────────────────────
+ans=$(ask_task 5 "What does 777 mean?" \
+  "" \
+  "7 in octal = 4+2+1 = read(4) + write(2) + execute(1). So 777 = everyone gets rwx." \
+  "c")
 echo -e "  Options: (a) read only  (b) read+write  (c) read+write+execute  (d) execute only"
-echo -ne "  Your answer (a/b/c/d): "
-read -r ans5
-check "777 meaning" "c" "${ans5,,}"
-echo ""
+# already printed by ask_task but re-check
+check_answer "777 meaning" "c" "${ans,,}" score
 
-# TASK 6
-echo -e "${BOLD}  TASK 6: Find SUID files${NC}"
-echo -e "  Run: ${CYAN}find /usr/bin -perm -4000 -type f 2>/dev/null | wc -l${NC}"
-echo -e "  How many SUID files in /usr/bin?"
-echo -ne "  Your answer: "
-read -r ans6
-expected6=$(find /usr/bin -perm -4000 -type f 2>/dev/null | wc -l)
-check "SUID count in /usr/bin" "$expected6" "$ans6"
-echo ""
+# ── TASK 6 ───────────────────────────────────────────────────
+exp6=$(find /usr/bin -perm -4000 -type f 2>/dev/null | wc -l)
+ans=$(ask_task 6 "Find SUID files in /usr/bin" \
+  "find /usr/bin -perm -4000 -type f 2>/dev/null | wc -l" \
+  "SUID bit (4000) makes a file run as its OWNER, not the caller. find -perm -4000 finds them. Answer is a number." \
+  "$exp6")
+check_answer "SUID count" "$exp6" "$ans" score
 
-# TASK 7
-echo -e "${BOLD}  TASK 7: Check if file is executable${NC}"
-echo -e "  Run: ${CYAN}[ -x $WORK/script.sh ] && echo 'yes' || echo 'no'${NC}"
-echo -e "  Is script.sh executable after chmod 755?"
-echo -ne "  Your answer (yes/no): "
-read -r ans7
-result7=$([ -x "$WORK/script.sh" ] && echo "yes" || echo "no")
-check "-x test after chmod 755" "yes" "${ans7,,}"
-echo ""
+# ── TASK 7 ───────────────────────────────────────────────────
+ans=$(ask_task 7 "Test if file is executable" \
+  "[ -x $WORK/script.sh ] && echo 'yes' || echo 'no'" \
+  "[ -x file ] tests if the file has the execute bit set. After chmod 755, it should be executable → 'yes'" \
+  "yes")
+check_answer "-x test after chmod 755" "yes" "${ans,,}" score
 
-# TASK 8
-echo -e "${BOLD}  TASK 8: ls -l permission string${NC}"
-echo -e "  Run: ${CYAN}ls -l $WORK/script.sh | awk '{print \$1}'${NC}"
-echo -e "  What is the permission string? (e.g. -rwxr-xr-x)"
-echo -ne "  Your answer: "
-read -r ans8
-expected8=$(ls -l "$WORK/script.sh" | awk '{print $1}')
-check "ls -l permission string" "$expected8" "$ans8"
-echo ""
+# ── TASK 8 ───────────────────────────────────────────────────
+exp8=$(ls -l "$WORK/script.sh" | awk '{print $1}')
+ans=$(ask_task 8 "Read permission string with ls -l" \
+  "ls -l $WORK/script.sh | awk '{print \$1}'" \
+  "ls -l shows permissions like -rwxr-xr-x. awk prints only the first column. After chmod 755 it's -rwxr-xr-x" \
+  "$exp8")
+check_answer "ls -l permission string" "$exp8" "$ans" score
 
-# TASK 9
-echo -e "${BOLD}  TASK 9: umask value${NC}"
-echo -e "  Run: ${CYAN}umask${NC}"
-echo -e "  What is your current umask?"
-echo -ne "  Your answer: "
-read -r ans9
-expected9=$(umask)
-check "umask value" "$expected9" "$ans9"
-echo ""
+# ── TASK 9 ───────────────────────────────────────────────────
+exp9=$(umask)
+ans=$(ask_task 9 "Check default umask" \
+  "umask" \
+  "umask sets DEFAULT permissions for new files. Common value is 0022 (removes write for group/others)." \
+  "$exp9")
+check_answer "umask value" "$exp9" "$ans" score
 
-# TASK 10
-echo -e "${BOLD}  TASK 10: What permission does chmod 644 set?${NC}"
-echo -e "  For chmod 644, the OWNER has which permissions?"
+# ── TASK 10 ──────────────────────────────────────────────────
+ans=$(ask_task 10 "What does chmod 644 give the owner?" \
+  "" \
+  "644 = owner:rw- (6=4+2), group:r-- (4), others:r-- (4). Owner gets READ and WRITE but NOT execute." \
+  "b")
 echo -e "  Options: (a) read only  (b) read+write  (c) read+write+execute"
-echo -ne "  Your answer (a/b/c): "
-read -r ans10
-check "chmod 644 owner permissions" "b" "${ans10,,}"
-echo ""
+check_answer "chmod 644 owner perms" "b" "${ans,,}" score
 
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-echo -e "${BOLD}  📊 DAY 03 RESULTS: $score/10${NC}"
-[ "$score" -ge 8 ] && echo -e "  ${GREEN}🏆 Excellent!${NC}"
-[ "$score" -ge 5 ] && [ "$score" -lt 8 ] && echo -e "  ${YELLOW}👍 Good! Review missed tasks.${NC}"
-[ "$score" -lt 5 ] && echo -e "  ${RED}📖 Review the permissions section.${NC}"
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-
-python3 -c "
-import json
-with open('$LAB_DIR/progress.json') as f: p=json.load(f)
-p['days']['day-03']['score']=$score
-p['days']['day-03']['status']='completed' if $score>=5 else 'attempted'
-import datetime; p['last_active']=str(datetime.date.today())
-with open('$LAB_DIR/progress.json','w') as f: json.dump(p,f,indent=2)
-" 2>/dev/null
+day_results $score $total "day-03" "$LAB_DIR"

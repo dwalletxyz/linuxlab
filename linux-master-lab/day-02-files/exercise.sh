@@ -3,150 +3,113 @@
 # DAY 02 — File Operations
 # ============================================================
 LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$LAB_DIR/tools/lib.sh"
 WORK="$LAB_DIR/day-02-files/workspace"
-GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'
-CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
-score=0
-
-check() {
-  local task="$1"; local expected="$2"; local actual="$3"
-  if [ "$actual" = "$expected" ]; then
-    echo -e "  ${GREEN}✅ CORRECT!${NC} — $task"; score=$((score+1))
-  else
-    echo -e "  ${RED}❌ WRONG${NC}   — $task"
-    echo -e "     Expected: ${GREEN}$expected${NC}  Got: ${RED}$actual${NC}"
-  fi
-}
+score=0; total=10
 
 # Setup workspace
 rm -rf "$WORK" && mkdir -p "$WORK"
-echo "Hello World" > "$WORK/hello.txt"
+echo "Hello World"       >  "$WORK/hello.txt"
 echo "Linux is powerful" >> "$WORK/hello.txt"
-echo "Kali Linux" >> "$WORK/hello.txt"
+echo "Kali Linux"        >> "$WORK/hello.txt"
 mkdir -p "$WORK/subdir"
 echo "secret data" > "$WORK/subdir/secret.txt"
 for i in 1 2 3 4 5; do echo "line $i" > "$WORK/file$i.txt"; done
 
-clear
-echo -e "${CYAN}${BOLD}"
-echo "  ╔══════════════════════════════════════╗"
-echo "  ║      DAY 02 — File Operations        ║"
-echo "  ╚══════════════════════════════════════╝"
-echo -e "${NC}"
-echo -e "  ${YELLOW}Workspace: $WORK${NC}"
-echo -e "  ${YELLOW}Navigate there first: cd $WORK${NC}"
-echo ""
+day_header "02" "File Operations"
+echo -e "  ${DIM}Workspace prepared at: $WORK${NC}\n"
 
-# TASK 1
-echo -e "${BOLD}  TASK 1: Count lines in hello.txt${NC}"
-echo -e "  Run: ${CYAN}wc -l $WORK/hello.txt${NC}"
-echo -e "  How many lines? (just the number)"
-echo -ne "  Your answer: "
-read -r ans1
-check "wc -l hello.txt" "3" "$ans1"
-echo ""
+# ── TASK 1 ───────────────────────────────────────────────────
+exp1=$(wc -l < "$WORK/hello.txt")
+ans=$(ask_task 1 "Count lines in a file" \
+  "wc -l $WORK/hello.txt" \
+  "wc = word count. The -l flag counts lines. hello.txt has 3 lines — your answer should be a number." \
+  "$exp1")
+check_answer "wc -l hello.txt" "$exp1" "$ans" score
 
-# TASK 2
-echo -e "${BOLD}  TASK 2: First line of hello.txt${NC}"
-echo -e "  Run: ${CYAN}head -1 $WORK/hello.txt${NC}"
-echo -ne "  Your answer: "
-read -r ans2
-check "head -1 hello.txt" "Hello World" "$ans2"
-echo ""
+# ── TASK 2 ───────────────────────────────────────────────────
+ans=$(ask_task 2 "Read first line of file" \
+  "head -1 $WORK/hello.txt" \
+  "head shows the top of a file. -1 means just the FIRST line. Type what it prints." \
+  "Hello World")
+check_answer "head -1 hello.txt" "Hello World" "$ans" score
 
-# TASK 3
-echo -e "${BOLD}  TASK 3: Last line of hello.txt${NC}"
-echo -e "  Run: ${CYAN}tail -1 $WORK/hello.txt${NC}"
-echo -ne "  Your answer: "
-read -r ans3
-check "tail -1 hello.txt" "Kali Linux" "$ans3"
-echo ""
+# ── TASK 3 ───────────────────────────────────────────────────
+ans=$(ask_task 3 "Read last line of file" \
+  "tail -1 $WORK/hello.txt" \
+  "tail shows the bottom of a file. -1 means only the LAST line." \
+  "Kali Linux")
+check_answer "tail -1 hello.txt" "Kali Linux" "$ans" score
 
-# TASK 4
-echo -e "${BOLD}  TASK 4: Copy and verify${NC}"
-echo -e "  Run: ${CYAN}cp $WORK/hello.txt $WORK/hello_backup.txt${NC}"
-echo -e "  Then run: ${CYAN}diff $WORK/hello.txt $WORK/hello_backup.txt${NC}"
-echo -e "  How many lines does diff output? (0 if identical)"
-echo -ne "  Your answer: "
+# ── TASK 4 ───────────────────────────────────────────────────
 cp "$WORK/hello.txt" "$WORK/hello_backup.txt"
-diff_out=$(diff "$WORK/hello.txt" "$WORK/hello_backup.txt" | wc -l)
-check "diff identical files = 0 lines" "0" "$ans4"
-read -r ans4
-check "diff hello.txt hello_backup.txt" "$diff_out" "$ans4"
+exp4=$(diff "$WORK/hello.txt" "$WORK/hello_backup.txt" | wc -l)
+ans=$(ask_task 4 "Compare two identical files" \
+  "diff $WORK/hello.txt $WORK/hello_backup.txt | wc -l" \
+  "diff shows differences between files. If files are IDENTICAL, it prints nothing. wc -l would then be 0." \
+  "0")
+check_answer "diff identical files = 0" "0" "$ans" score
+
+# ── TASK 5 ───────────────────────────────────────────────────
+exp5=$(wc -c < "$WORK/hello.txt")
+ans=$(ask_task 5 "Count bytes in a file" \
+  "wc -c $WORK/hello.txt" \
+  "wc -c counts BYTES (characters). Each letter = 1 byte, each newline = 1 byte too. Type just the number." \
+  "$exp5")
+check_answer "wc -c hello.txt" "$exp5" "$ans" score
+
+# ── TASK 6 ───────────────────────────────────────────────────
+exp6=$(xxd "$WORK/hello.txt" | head -1 | awk '{print $1}')
+ans=$(ask_task 6 "Hex dump — first address" \
+  "xxd $WORK/hello.txt | head -1" \
+  "xxd shows file content in hex. The first column is the OFFSET address. It always starts at 00000000." \
+  "00000000:")
+# flexible — check if starts with 0000
+if echo "$ans" | grep -q "^0000"; then
+  echo -e "  ${GREEN}✅ CORRECT! Well done!${NC}"; score=$((score+1))
+elif [ "$ans" = "skip" ]; then
+  echo -e "  ${YELLOW}⏭  Skipped${NC}"
+else
+  echo -e "  ${RED}❌ Not quite — the first offset should start with 00000000:${NC}"
+fi
 echo ""
 
-# TASK 5
-echo -e "${BOLD}  TASK 5: File size in bytes${NC}"
-echo -e "  Run: ${CYAN}wc -c $WORK/hello.txt${NC}"
-echo -e "  How many bytes? (just the number)"
-echo -ne "  Your answer: "
-read -r ans5
-expected5=$(wc -c < "$WORK/hello.txt")
-check "wc -c hello.txt" "$expected5" "$ans5"
+# ── TASK 7 ───────────────────────────────────────────────────
+exp7=$(ls "$WORK"/*.txt 2>/dev/null | wc -l)
+ans=$(ask_task 7 "Count .txt files in workspace" \
+  "ls $WORK/*.txt | wc -l" \
+  "ls with *.txt lists only .txt files. wc -l counts how many. There are 7 (hello.txt + hello_backup.txt + file1-5.txt)." \
+  "$exp7")
+check_answer "count .txt files" "$exp7" "$ans" score
+
+# ── TASK 8 ───────────────────────────────────────────────────
+ans=$(ask_task 8 "Reverse file contents" \
+  "tac $WORK/hello.txt | head -1" \
+  "tac is cat spelled backwards — it prints file lines in REVERSE order. The last line becomes first." \
+  "Kali Linux")
+check_answer "tac first line" "Kali Linux" "$ans" score
+
+# ── TASK 9 ───────────────────────────────────────────────────
+exp9=$(strings /bin/ls | grep -c 'GNU')
+ans=$(ask_task 9 "Extract strings from binary" \
+  "strings /bin/ls | grep -c 'GNU'" \
+  "strings extracts human-readable text from binaries. grep -c counts matching lines. Answer is a number." \
+  "$exp9")
+check_answer "strings /bin/ls grep GNU" "$exp9" "$ans" score
+
+# ── TASK 10 ──────────────────────────────────────────────────
+ln -sf "$WORK/hello.txt" "$WORK/link.txt" 2>/dev/null
+ans=$(ask_task 10 "Create and identify a symlink" \
+  "ln -s $WORK/hello.txt $WORK/link.txt && file $WORK/link.txt" \
+  "ln -s creates a symbolic link. The 'file' command will say 'symbolic link' in its output. Answer: yes or no — does it say symbolic link?" \
+  "yes")
+if echo "$ans" | grep -qi "symbolic\|symlink\|yes"; then
+  echo -e "  ${GREEN}✅ CORRECT! Well done!${NC}"; score=$((score+1))
+elif [ "$ans" = "skip" ]; then
+  echo -e "  ${YELLOW}⏭  Skipped${NC}"
+else
+  echo -e "  ${RED}❌ Not quite — 'file link.txt' should say 'symbolic link'${NC}"
+fi
 echo ""
 
-# TASK 6
-echo -e "${BOLD}  TASK 6: Hex dump first line${NC}"
-echo -e "  Run: ${CYAN}xxd $WORK/hello.txt | head -2${NC}"
-echo -e "  Does the hex output start with '0000'? (yes/no)"
-echo -ne "  Your answer: "
-read -r ans6
-check "xxd output starts with 0000" "yes" "${ans6,,}"
-echo ""
-
-# TASK 7
-echo -e "${BOLD}  TASK 7: Count files in workspace${NC}"
-echo -e "  Run: ${CYAN}ls $WORK/*.txt | wc -l${NC}"
-echo -e "  How many .txt files in workspace (not subdir)?"
-echo -ne "  Your answer: "
-read -r ans7
-expected7=$(ls "$WORK"/*.txt 2>/dev/null | wc -l)
-check "count .txt files" "$expected7" "$ans7"
-echo ""
-
-# TASK 8
-echo -e "${BOLD}  TASK 8: Reverse a file${NC}"
-echo -e "  Run: ${CYAN}tac $WORK/hello.txt | head -1${NC}"
-echo -e "  What is the first line of reversed hello.txt?"
-echo -ne "  Your answer: "
-read -r ans8
-check "tac hello.txt first line" "Kali Linux" "$ans8"
-echo ""
-
-# TASK 9
-echo -e "${BOLD}  TASK 9: Strings in a binary${NC}"
-echo -e "  Run: ${CYAN}strings /bin/ls | grep -c 'GNU'${NC}"
-echo -e "  How many times does 'GNU' appear in /bin/ls strings?"
-echo -ne "  Your answer: "
-read -r ans9
-expected9=$(strings /bin/ls | grep -c 'GNU')
-check "strings /bin/ls | grep -c GNU" "$expected9" "$ans9"
-echo ""
-
-# TASK 10
-echo -e "${BOLD}  TASK 10: Create and verify a symlink${NC}"
-echo -e "  Run: ${CYAN}ln -s $WORK/hello.txt $WORK/link.txt && file $WORK/link.txt${NC}"
-echo -e "  Does 'file link.txt' output contain 'symbolic link'? (yes/no)"
-echo -ne "  Your answer: "
-read -r ans10
-ln -s "$WORK/hello.txt" "$WORK/link.txt" 2>/dev/null
-result10=$(file "$WORK/link.txt" | grep -c "symbolic link")
-[ "$result10" -gt 0 ] && got10="yes" || got10="no"
-check "symlink detection" "yes" "${ans10,,}"
-echo ""
-
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-echo -e "${BOLD}  📊 DAY 02 RESULTS: $score/10${NC}"
-[ "$score" -ge 8 ] && echo -e "  ${GREEN}🏆 Excellent!${NC}"
-[ "$score" -ge 5 ] && [ "$score" -lt 8 ] && echo -e "  ${YELLOW}👍 Good! Review missed tasks.${NC}"
-[ "$score" -lt 5 ] && echo -e "  ${RED}📖 Review file operations section.${NC}"
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-
-python3 -c "
-import json
-with open('$LAB_DIR/progress.json') as f: p=json.load(f)
-p['days']['day-02']['score']=$score
-p['days']['day-02']['status']='completed' if $score>=5 else 'attempted'
-import datetime; p['last_active']=str(datetime.date.today())
-with open('$LAB_DIR/progress.json','w') as f: json.dump(p,f,indent=2)
-" 2>/dev/null
+day_results $score $total "day-02" "$LAB_DIR"

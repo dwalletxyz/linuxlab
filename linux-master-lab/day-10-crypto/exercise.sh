@@ -3,139 +3,94 @@
 # DAY 10 — Cryptography & Hashing
 # ============================================================
 LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$LAB_DIR/tools/lib.sh"
 WORK="$LAB_DIR/day-10-crypto/workspace"
-GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'
-CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
-score=0
-
-check() {
-  local task="$1"; local expected="$2"; local actual="$3"
-  if [ "$actual" = "$expected" ]; then
-    echo -e "  ${GREEN}✅ CORRECT!${NC} — $task"; score=$((score+1))
-  else
-    echo -e "  ${RED}❌ WRONG${NC}   — $task"
-    echo -e "     Expected: ${GREEN}$expected${NC}  Got: ${RED}$actual${NC}"
-  fi
-}
+score=0; total=10
 
 rm -rf "$WORK" && mkdir -p "$WORK"
 echo "Kali Linux Master" > "$WORK/plaintext.txt"
 
-clear
-echo -e "${CYAN}${BOLD}"
-echo "  ╔══════════════════════════════════════╗"
-echo "  ║    DAY 10 — Cryptography & Hashing   ║"
-echo "  ╚══════════════════════════════════════╝"
-echo -e "${NC}"
+day_header "10" "Cryptography & Hashing"
+echo -e "  ${DIM}Quick reference:${NC}"
+echo -e "  ${DIM}  MD5 = 32 hex chars | SHA1 = 40 | SHA256 = 64 | SHA512 = 128${NC}"
+echo -e "  ${DIM}  Base64 encodes binary as printable text (ends with = padding)${NC}\n"
 
-# TASK 1
-echo -e "${BOLD}  TASK 1: MD5 hash of a string${NC}"
-echo -e "  Run: ${CYAN}echo -n 'password' | md5sum | awk '{print \$1}'${NC}"
-echo -e "  What is the MD5 hash?"
-echo -ne "  Your answer: "
-read -r ans1
-expected1=$(echo -n 'password' | md5sum | awk '{print $1}')
-check "md5 of 'password'" "$expected1" "$ans1"
-echo ""
+# ── TASK 1 ───────────────────────────────────────────────────
+exp1=$(echo -n 'password' | md5sum | awk '{print $1}')
+ans=$(ask_task 1 "MD5 hash of the word 'password'" \
+  "echo -n 'password' | md5sum | awk '{print \$1}'" \
+  "echo -n prints WITHOUT a newline (important!). md5sum hashes it. awk '{print \$1}' removes the trailing dash. Copy-paste the hash." \
+  "$exp1")
+check_answer "md5 of 'password'" "$exp1" "$ans" score
 
-# TASK 2
-echo -e "${BOLD}  TASK 2: SHA256 hash${NC}"
-echo -e "  Run: ${CYAN}echo -n 'kali' | sha256sum | awk '{print \$1}'${NC}"
-echo -e "  What is the SHA256 hash of 'kali'?"
-echo -ne "  Your answer: "
-read -r ans2
-expected2=$(echo -n 'kali' | sha256sum | awk '{print $1}')
-check "sha256 of 'kali'" "$expected2" "$ans2"
-echo ""
+# ── TASK 2 ───────────────────────────────────────────────────
+exp2=$(echo -n 'kali' | sha256sum | awk '{print $1}')
+ans=$(ask_task 2 "SHA256 hash of the word 'kali'" \
+  "echo -n 'kali' | sha256sum | awk '{print \$1}'" \
+  "Same pattern as MD5 but using sha256sum. The result will be a 64-character hex string. Copy the full hash." \
+  "$exp2")
+check_answer "sha256 of 'kali'" "$exp2" "$ans" score
 
-# TASK 3
-echo -e "${BOLD}  TASK 3: Base64 encode${NC}"
-echo -e "  Run: ${CYAN}echo -n 'Hello' | base64${NC}"
-echo -e "  What is the base64 encoding?"
-echo -ne "  Your answer: "
-read -r ans3
-expected3=$(echo -n 'Hello' | base64)
-check "base64 of 'Hello'" "$expected3" "$ans3"
-echo ""
+# ── TASK 3 ───────────────────────────────────────────────────
+exp3=$(echo -n 'Hello' | base64)
+ans=$(ask_task 3 "Base64 encode the word 'Hello'" \
+  "echo -n 'Hello' | base64" \
+  "base64 converts text to a safe printable format. 'Hello' becomes 'SGVsbG8='. The = at the end is padding." \
+  "$exp3")
+check_answer "base64 of 'Hello'" "$exp3" "$ans" score
 
-# TASK 4
-echo -e "${BOLD}  TASK 4: Base64 decode${NC}"
-echo -e "  Run: ${CYAN}echo 'S2FsaQ==' | base64 -d${NC}"
-echo -e "  What does it decode to?"
-echo -ne "  Your answer: "
-read -r ans4
-expected4=$(echo 'S2FsaQ==' | base64 -d)
-check "base64 decode S2FsaQ==" "$expected4" "$ans4"
-echo ""
+# ── TASK 4 ───────────────────────────────────────────────────
+exp4=$(echo 'S2FsaQ==' | base64 -d)
+ans=$(ask_task 4 "Decode a base64 string" \
+  "echo 'S2FsaQ==' | base64 -d" \
+  "base64 -d DECODES. 'S2FsaQ==' decodes to a word you know well. Type what it prints." \
+  "$exp4")
+check_answer "base64 decode S2FsaQ==" "$exp4" "$ans" score
 
-# TASK 5
-echo -e "${BOLD}  TASK 5: Hash a file${NC}"
-echo -e "  Run: ${CYAN}sha256sum $WORK/plaintext.txt | awk '{print \$1}'${NC}"
-echo -e "  What is the SHA256 of plaintext.txt?"
-echo -ne "  Your answer: "
-read -r ans5
-expected5=$(sha256sum "$WORK/plaintext.txt" | awk '{print $1}')
-check "sha256sum of plaintext.txt" "$expected5" "$ans5"
-echo ""
+# ── TASK 5 ───────────────────────────────────────────────────
+exp5=$(sha256sum "$WORK/plaintext.txt" | awk '{print $1}')
+ans=$(ask_task 5 "Hash a file with SHA256" \
+  "sha256sum $WORK/plaintext.txt | awk '{print \$1}'" \
+  "sha256sum works on files too! awk removes the filename. The hash changes if the file changes even by 1 byte." \
+  "$exp5")
+check_answer "sha256sum of plaintext.txt" "$exp5" "$ans" score
 
-# TASK 6
-echo -e "${BOLD}  TASK 6: Hex encode${NC}"
-echo -e "  Run: ${CYAN}echo -n 'AB' | xxd -p${NC}"
-echo -e "  What is the hex output?"
-echo -ne "  Your answer: "
-read -r ans6
-expected6=$(echo -n 'AB' | xxd -p)
-check "hex of 'AB'" "$expected6" "$ans6"
-echo ""
+# ── TASK 6 ───────────────────────────────────────────────────
+exp6=$(echo -n 'AB' | xxd -p)
+ans=$(ask_task 6 "Hex encode the string 'AB'" \
+  "echo -n 'AB' | xxd -p" \
+  "xxd -p outputs pure hex (no formatting). A=0x41, B=0x42. So 'AB' → 4142. Type the hex output." \
+  "$exp6")
+check_answer "hex of 'AB'" "$exp6" "$ans" score
 
-# TASK 7
-echo -e "${BOLD}  TASK 7: Generate random bytes${NC}"
-echo -e "  Run: ${CYAN}openssl rand -hex 8${NC}"
-echo -e "  How many characters long is a hex-encoded 8-byte value?"
-echo -ne "  Your answer: "
-read -r ans7
-check "hex-encoded 8 bytes length" "16" "$ans7"
-echo ""
+# ── TASK 7 ───────────────────────────────────────────────────
+ans=$(ask_task 7 "How long is a hex-encoded 8-byte value?" \
+  "openssl rand -hex 8" \
+  "Run the command and COUNT the characters. 1 byte = 2 hex digits. So 8 bytes = ? characters. Type the number." \
+  "16")
+check_answer "8 bytes hex length" "16" "$ans" score
 
-# TASK 8
-echo -e "${BOLD}  TASK 8: ROT13${NC}"
-echo -e "  Run: ${CYAN}echo 'Hello' | tr 'A-Za-z' 'N-ZA-Mn-za-m'${NC}"
-echo -e "  What is 'Hello' in ROT13?"
-echo -ne "  Your answer: "
-read -r ans8
-expected8=$(echo 'Hello' | tr 'A-Za-z' 'N-ZA-Mn-za-m')
-check "ROT13 of Hello" "$expected8" "$ans8"
-echo ""
+# ── TASK 8 ───────────────────────────────────────────────────
+exp8=$(echo 'Hello' | tr 'A-Za-z' 'N-ZA-Mn-za-m')
+ans=$(ask_task 8 "ROT13 cipher" \
+  "echo 'Hello' | tr 'A-Za-z' 'N-ZA-Mn-za-m'" \
+  "ROT13 rotates each letter by 13 positions. H→U, e→r, l→y, l→y, o→b. Run it and type the result." \
+  "$exp8")
+check_answer "ROT13 of Hello" "$exp8" "$ans" score
 
-# TASK 9
-echo -e "${BOLD}  TASK 9: Hash length knowledge${NC}"
-echo -e "  How many characters is a SHA256 hash in hex?"
-echo -ne "  Your answer: "
-read -r ans9
-check "SHA256 hex length" "64" "$ans9"
-echo ""
+# ── TASK 9 ───────────────────────────────────────────────────
+ans=$(ask_task 9 "How many hex characters in a SHA256 hash?" \
+  "echo -n 'test' | sha256sum | awk '{print \$1}' | wc -c" \
+  "Run the command and subtract 1 for the newline. Or just count: SHA256 = 256 bits = 32 bytes = 64 hex chars." \
+  "64")
+check_answer "SHA256 hex length" "64" "$ans" score
 
-# TASK 10
-echo -e "${BOLD}  TASK 10: Identify hash type${NC}"
-echo -e "  Hash: 5f4dcc3b5aa765d61d8327deb882cf99"
-echo -e "  Which type? (a) SHA1  (b) MD5  (c) SHA256  (d) SHA512"
-echo -ne "  Your answer (a/b/c/d): "
-read -r ans10
-check "identify MD5 hash (32 chars)" "b" "${ans10,,}"
-echo ""
+# ── TASK 10 ──────────────────────────────────────────────────
+ans=$(ask_task 10 "Identify this hash type: 5f4dcc3b5aa765d61d8327deb882cf99" \
+  "echo -n '5f4dcc3b5aa765d61d8327deb882cf99' | wc -c" \
+  "Count the characters: 32 chars = MD5, 40 = SHA1, 64 = SHA256, 128 = SHA512. This hash is 32 chars long." \
+  "b")
+echo -e "  Options: (a) SHA1  (b) MD5  (c) SHA256  (d) SHA512"
+check_answer "identify MD5 hash" "b" "${ans,,}" score
 
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-echo -e "${BOLD}  📊 DAY 10 RESULTS: $score/10${NC}"
-[ "$score" -ge 8 ] && echo -e "  ${GREEN}🏆 Excellent!${NC}"
-[ "$score" -ge 5 ] && [ "$score" -lt 8 ] && echo -e "  ${YELLOW}👍 Good!${NC}"
-[ "$score" -lt 5 ] && echo -e "  ${RED}📖 Review the crypto section.${NC}"
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-
-python3 -c "
-import json
-with open('$LAB_DIR/progress.json') as f: p=json.load(f)
-p['days']['day-10']['score']=$score
-p['days']['day-10']['status']='completed' if $score>=5 else 'attempted'
-import datetime; p['last_active']=str(datetime.date.today())
-with open('$LAB_DIR/progress.json','w') as f: json.dump(p,f,indent=2)
-" 2>/dev/null
+day_results $score $total "day-10" "$LAB_DIR"

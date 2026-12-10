@@ -1,5 +1,33 @@
 # How to Run the Linux Master Lab
 
+---
+
+## 🧠 Knowledge Graph (LightRAG)
+
+Explore the entire project as an AI-queryable knowledge graph.
+
+```bash
+cd /home/hakara/Documents/auto-linux/knowledge-graph
+
+# Step 1 — install Ollama + LightRAG (once)
+bash setup-lightrag.sh
+
+# Step 2 — build the graph from all project files (10–30 min)
+bash build-graph.sh
+
+# Step 3 — visual WebUI  →  http://localhost:9621
+bash start-webui.sh
+
+# Or query from the terminal
+bash query-graph.sh "What Linux commands are covered in day 3?"
+bash query-graph.sh "How does Bitcoin address generation work?" --mode global
+bash query-graph.sh   # interactive mode
+```
+
+See [`knowledge-graph/README.md`](knowledge-graph/README.md) for full documentation.
+
+---
+
 ## Normal entry point (full lab menu)
 
 ```bash
