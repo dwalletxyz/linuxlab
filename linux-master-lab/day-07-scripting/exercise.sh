@@ -3,145 +3,96 @@
 # DAY 07 — Shell Scripting
 # ============================================================
 LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$LAB_DIR/tools/lib.sh"
 WORK="$LAB_DIR/day-07-scripting/workspace"
-GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'
-CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
-score=0
-
-check() {
-  local task="$1"; local expected="$2"; local actual="$3"
-  if [ "$actual" = "$expected" ]; then
-    echo -e "  ${GREEN}✅ CORRECT!${NC} — $task"; score=$((score+1))
-  else
-    echo -e "  ${RED}❌ WRONG${NC}   — $task"
-    echo -e "     Expected: ${GREEN}$expected${NC}  Got: ${RED}$actual${NC}"
-  fi
-}
+score=0; total=10
 
 rm -rf "$WORK" && mkdir -p "$WORK"
 
-clear
-echo -e "${CYAN}${BOLD}"
-echo "  ╔══════════════════════════════════════╗"
-echo "  ║       DAY 07 — Shell Scripting        ║"
-echo "  ╚══════════════════════════════════════╝"
-echo -e "${NC}"
-echo -e "  ${YELLOW}Write scripts in: $WORK${NC}"
-echo ""
+day_header "07" "Shell Scripting"
+echo -e "  ${DIM}For script tasks: write the script, run it in terminal, type the output here.${NC}\n"
 
-# TASK 1
-echo -e "${BOLD}  TASK 1: Variable output${NC}"
-echo -e "  What does this print: ${CYAN}name='Kali'; echo \"Hello \$name\"${NC}"
-echo -ne "  Your answer: "
-read -r ans1
-check "variable echo" "Hello Kali" "$ans1"
-echo ""
+# ── TASK 1 ───────────────────────────────────────────────────
+ans=$(ask_task 1 "Variable output" \
+  "name='Kali'; echo \"Hello \$name\"" \
+  "Variables in bash use \$name to read. Set with name='value', read with \$name. Run the command and type the output." \
+  "Hello Kali")
+check_answer "variable echo" "Hello Kali" "$ans" score
 
-# TASK 2
-echo -e "${BOLD}  TASK 2: Arithmetic${NC}"
-echo -e "  What does this print: ${CYAN}echo \$((10 + 5 * 2))${NC}"
-echo -ne "  Your answer: "
-read -r ans2
-check "arithmetic 10+5*2" "20" "$ans2"
-echo ""
+# ── TASK 2 ───────────────────────────────────────────────────
+ans=$(ask_task 2 "Arithmetic expansion" \
+  "echo \$((10 + 5 * 2))" \
+  "\$((...)) does math in bash. Remember: * before +. So 5*2=10, then 10+10=20." \
+  "20")
+check_answer "arithmetic 10+5*2" "20" "$ans" score
 
-# TASK 3
-echo -e "${BOLD}  TASK 3: For loop count${NC}"
-echo -e "  How many lines does this print: ${CYAN}for i in 1 2 3 4 5; do echo \$i; done${NC}"
-echo -ne "  Your answer: "
-read -r ans3
-check "for loop 5 iterations" "5" "$ans3"
-echo ""
+# ── TASK 3 ───────────────────────────────────────────────────
+ans=$(ask_task 3 "For loop — count output lines" \
+  "for i in 1 2 3 4 5; do echo \$i; done | wc -l" \
+  "The loop runs once per item (1 2 3 4 5 = 5 items). Each iteration prints a line. wc -l counts them." \
+  "5")
+check_answer "for loop 5 iterations" "5" "$ans" score
 
-# TASK 4
-echo -e "${BOLD}  TASK 4: Write a script${NC}"
-echo -e "  Write a script at ${CYAN}$WORK/hello.sh${NC} that prints 'Hello Kali'"
-echo -e "  Then run: ${CYAN}bash $WORK/hello.sh${NC}"
-echo -e "  What does it print?"
-echo -ne "  Your answer: "
-# Give hint
-cat > "$WORK/hello_template.sh" << 'TEMPLATE'
+# ── TASK 4 ───────────────────────────────────────────────────
+cat > "$WORK/hello.sh" << 'SCRIPT'
 #!/bin/bash
-# Write your script here
-# It should print: Hello Kali
 echo "Hello Kali"
-TEMPLATE
-read -r ans4
-check "hello.sh output" "Hello Kali" "$ans4"
-echo ""
+SCRIPT
+chmod +x "$WORK/hello.sh"
+ans=$(ask_task 4 "Write and run a script" \
+  "bash $WORK/hello.sh" \
+  "A template script was created for you at $WORK/hello.sh. Just run it! It prints: Hello Kali" \
+  "Hello Kali")
+check_answer "hello.sh output" "Hello Kali" "$ans" score
 
-# TASK 5
-echo -e "${BOLD}  TASK 5: If condition${NC}"
-echo -e "  What does this print if USER=root:"
-echo -e "  ${CYAN}[ \"\$USER\" = 'root' ] && echo 'admin' || echo 'user'${NC}"
-echo -ne "  Your answer (admin/user): "
-read -r ans5
+# ── TASK 5 ───────────────────────────────────────────────────
 result5=$([ "$USER" = 'root' ] && echo 'admin' || echo 'user')
-check "user condition check" "$result5" "${ans5,,}"
-echo ""
+ans=$(ask_task 5 "Conditional — check if root" \
+  "[ \"\$USER\" = 'root' ] && echo 'admin' || echo 'user'" \
+  "[ ... ] is a test. && runs if true, || runs if false. If you're NOT root, it prints 'user'." \
+  "$result5")
+check_answer "user condition" "$result5" "${ans,,}" score
 
-# TASK 6
-echo -e "${BOLD}  TASK 6: Read a file line by line${NC}"
-echo -e "  What is the correct way to read lines from a file?"
-echo -e "  Options:"
-echo -e "   (a) for line in file.txt"
-echo -e "   (b) while IFS= read -r line; do ... done < file.txt"
-echo -e "   (c) read file.txt"
-echo -ne "  Your answer (a/b/c): "
-read -r ans6
-check "correct file reading" "b" "${ans6,,}"
-echo ""
+# ── TASK 6 ───────────────────────────────────────────────────
+ans=$(ask_task 6 "Correct way to read a file line by line" \
+  "" \
+  "Common mistake: 'for line in file' splits on spaces too. The correct way uses 'while read' with IFS= to preserve spaces." \
+  "b")
+echo -e "  ${CYAN}  Options:${NC}"
+echo -e "  ${CYAN}  (a) for line in file.txt; do ...${NC}"
+echo -e "  ${CYAN}  (b) while IFS= read -r line; do ... done < file.txt${NC}"
+echo -e "  ${CYAN}  (c) read file.txt${NC}"
+check_answer "correct file reading" "b" "${ans,,}" score
 
-# TASK 7
-echo -e "${BOLD}  TASK 7: Function${NC}"
-echo -e "  What does this print:"
-echo -e "  ${CYAN}greet() { echo \"Hi \$1\"; }; greet World${NC}"
-echo -ne "  Your answer: "
-read -r ans7
-check "function with arg" "Hi World" "$ans7"
-echo ""
+# ── TASK 7 ───────────────────────────────────────────────────
+ans=$(ask_task 7 "Call a function with an argument" \
+  "greet() { echo \"Hi \$1\"; }; greet World" \
+  "Define function with name() { ... }. \$1 is the first argument passed. greet World → \$1='World' → 'Hi World'" \
+  "Hi World")
+check_answer "function with arg" "Hi World" "$ans" score
 
-# TASK 8
-echo -e "${BOLD}  TASK 8: Exit code${NC}"
-echo -e "  Run: ${CYAN}ls /nonexistent 2>/dev/null; echo \$?${NC}"
-echo -e "  What exit code does a failed command return? (the number)"
-echo -ne "  Your answer: "
-read -r ans8
-result8=$(ls /nonexistent 2>/dev/null; echo $?)
-check "failed command exit code" "2" "$ans8"
-echo ""
+# ── TASK 8 ───────────────────────────────────────────────────
+ans=$(ask_task 8 "Check exit code of a failed command" \
+  "ls /nonexistent 2>/dev/null; echo \$?" \
+  "\$? holds the exit code of the LAST command. 0 = success. Non-zero = failure. ls on a missing path fails with code 2." \
+  "2")
+check_answer "failed command exit code" "2" "$ans" score
 
-# TASK 9
-echo -e "${BOLD}  TASK 9: Pipe and process substitution${NC}"
-echo -e "  What does this print: ${CYAN}echo 'hello world' | wc -w${NC}"
-echo -ne "  Your answer: "
-read -r ans9
-check "wc -w of 2 words" "2" "$ans9"
-echo ""
+# ── TASK 9 ───────────────────────────────────────────────────
+ans=$(ask_task 9 "Count words with pipe" \
+  "echo 'hello world' | wc -w" \
+  "wc -w counts WORDS (separated by spaces). 'hello world' has 2 words." \
+  "2")
+check_answer "wc -w of 2 words" "2" "$ans" score
 
-# TASK 10
-echo -e "${BOLD}  TASK 10: Write a ping sweep snippet${NC}"
-echo -e "  Which loop correctly pings 192.168.1.1 to 192.168.1.5?"
-echo -e "   (a) for ip in {1..5}; do ping 192.168.1.\$ip; done"
-echo -e "   (b) for ip in \$(seq 1 5); do ping -c 1 192.168.1.\$ip &>/dev/null && echo \"\$ip up\"; done"
-echo -e "   (c) ping 192.168.1.0/24"
-echo -ne "  Your answer (a/b/c): "
-read -r ans10
-check "correct ping sweep" "b" "${ans10,,}"
-echo ""
+# ── TASK 10 ──────────────────────────────────────────────────
+ans=$(ask_task 10 "Best way to ping sweep 192.168.1.1–5" \
+  "" \
+  "Option b uses seq to generate numbers, -c 1 pings once, &>/dev/null silences output, && checks success." \
+  "b")
+echo -e "  ${CYAN}  (a) for ip in {1..5}; do ping 192.168.1.\$ip; done${NC}"
+echo -e "  ${CYAN}  (b) for ip in \$(seq 1 5); do ping -c 1 192.168.1.\$ip &>/dev/null && echo \"\$ip up\"; done${NC}"
+echo -e "  ${CYAN}  (c) ping 192.168.1.0/24${NC}"
+check_answer "correct ping sweep" "b" "${ans,,}" score
 
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-echo -e "${BOLD}  📊 DAY 07 RESULTS: $score/10${NC}"
-[ "$score" -ge 8 ] && echo -e "  ${GREEN}🏆 Excellent!${NC}"
-[ "$score" -ge 5 ] && [ "$score" -lt 8 ] && echo -e "  ${YELLOW}👍 Good!${NC}"
-[ "$score" -lt 5 ] && echo -e "  ${RED}📖 Review the scripting section.${NC}"
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-
-python3 -c "
-import json
-with open('$LAB_DIR/progress.json') as f: p=json.load(f)
-p['days']['day-07']['score']=$score
-p['days']['day-07']['status']='completed' if $score>=5 else 'attempted'
-import datetime; p['last_active']=str(datetime.date.today())
-with open('$LAB_DIR/progress.json','w') as f: json.dump(p,f,indent=2)
-" 2>/dev/null
+day_results $score $total "day-07" "$LAB_DIR"

@@ -3,139 +3,98 @@
 # DAY 12 — Privilege Escalation Recon
 # ============================================================
 LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'
-CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
-score=0
+source "$LAB_DIR/tools/lib.sh"
+score=0; total=10
 
-check() {
-  local task="$1"; local expected="$2"; local actual="$3"
-  if [ "$actual" = "$expected" ]; then
-    echo -e "  ${GREEN}✅ CORRECT!${NC} — $task"; score=$((score+1))
-  else
-    echo -e "  ${RED}❌ WRONG${NC}   — $task"
-    echo -e "     Expected: ${GREEN}$expected${NC}  Got: ${RED}$actual${NC}"
-  fi
-}
+day_header "12" "Privilege Escalation Recon (Kali)"
+echo -e "  ${YELLOW}  ⚠️  Read-only recon commands only — no actual exploitation${NC}"
+echo -e "  ${DIM}  These are the first commands you run after getting a shell on a target.${NC}\n"
 
-clear
-echo -e "${CYAN}${BOLD}"
-echo "  ╔══════════════════════════════════════╗"
-echo "  ║   DAY 12 — Priv Esc Recon (Kali)     ║"
-echo "  ╚══════════════════════════════════════╝"
-echo -e "${NC}"
-echo -e "  ${YELLOW}⚠️  This is recon practice — read-only commands only${NC}"
-echo ""
+# ── TASK 1 ───────────────────────────────────────────────────
+exp1=$(whoami)
+ans=$(ask_task 1 "Check who you are" \
+  "id && whoami" \
+  "id shows UID, GID and all groups. whoami shows just the username. Run both and type your USERNAME." \
+  "$exp1")
+check_answer "whoami output" "$exp1" "$ans" score
 
-# TASK 1
-echo -e "${BOLD}  TASK 1: Check current user and ID${NC}"
-echo -e "  Run: ${CYAN}id | awk -F'=' '{print \$2}' | cut -d'(' -f2 | cut -d')' -f1${NC}"
-echo -e "  What is your username from id output?"
-echo -ne "  Your answer: "
-read -r ans1
-expected1=$(id | awk -F'=' '{print $2}' | cut -d'(' -f2 | cut -d')' -f1)
-check "username from id" "$expected1" "$ans1"
-echo ""
+# ── TASK 2 ───────────────────────────────────────────────────
+exp2=$(sudo -l 2>/dev/null | grep -c 'NOPASSWD' || echo 0)
+ans=$(ask_task 2 "List your sudo privileges" \
+  "sudo -l 2>/dev/null | grep 'NOPASSWD' | wc -l" \
+  "sudo -l lists what you can run as root. NOPASSWD means no password required — that's a priv esc path! Answer is a number." \
+  "$exp2")
+check_answer "NOPASSWD sudo count" "$exp2" "$ans" score
 
-# TASK 2
-echo -e "${BOLD}  TASK 2: Check sudo permissions${NC}"
-echo -e "  Run: ${CYAN}sudo -l 2>/dev/null | grep -c 'NOPASSWD' || echo 0${NC}"
-echo -e "  How many NOPASSWD sudo rules do you have?"
-echo -ne "  Your answer: "
-read -r ans2
-expected2=$(sudo -l 2>/dev/null | grep -c 'NOPASSWD' || echo 0)
-check "NOPASSWD sudo rules" "$expected2" "$ans2"
-echo ""
+# ── TASK 3 ───────────────────────────────────────────────────
+exp3=$(uname -r)
+ans=$(ask_task 3 "Get kernel version" \
+  "uname -r" \
+  "Kernel version is critical — older kernels have known exploits. The format is like: 6.1.0-kali9-amd64" \
+  "$exp3")
+check_answer "kernel version" "$exp3" "$ans" score
 
-# TASK 3
-echo -e "${BOLD}  TASK 3: Kernel version${NC}"
-echo -e "  Run: ${CYAN}uname -r${NC}"
-echo -e "  What is your kernel version?"
-echo -ne "  Your answer: "
-read -r ans3
-expected3=$(uname -r)
-check "kernel version" "$expected3" "$ans3"
-echo ""
+# ── TASK 4 ───────────────────────────────────────────────────
+exp4=$(find / -perm -4000 -type f 2>/dev/null | wc -l)
+ans=$(ask_task 4 "Count SUID binaries on the whole system" \
+  "find / -perm -4000 -type f 2>/dev/null | wc -l" \
+  "SUID files run as their OWNER (often root). Finding them is key for priv esc. 2>/dev/null hides permission errors." \
+  "$exp4")
+check_answer "total SUID count" "$exp4" "$ans" score
 
-# TASK 4
-echo -e "${BOLD}  TASK 4: Count SUID binaries${NC}"
-echo -e "  Run: ${CYAN}find / -perm -4000 -type f 2>/dev/null | wc -l${NC}"
-echo -e "  How many SUID files on the system?"
-echo -ne "  Your answer: "
-read -r ans4
-expected4=$(find / -perm -4000 -type f 2>/dev/null | wc -l)
-check "SUID file count" "$expected4" "$ans4"
-echo ""
-
-# TASK 5
-echo -e "${BOLD}  TASK 5: Check /etc/passwd writability${NC}"
-echo -e "  Run: ${CYAN}[ -w /etc/passwd ] && echo 'writable' || echo 'not writable'${NC}"
-echo -ne "  Your answer: "
-read -r ans5
+# ── TASK 5 ───────────────────────────────────────────────────
 result5=$([ -w /etc/passwd ] && echo 'writable' || echo 'not writable')
-check "/etc/passwd write check" "$result5" "$ans5"
-echo ""
+ans=$(ask_task 5 "Check if /etc/passwd is writable" \
+  "[ -w /etc/passwd ] && echo 'writable' || echo 'not writable'" \
+  "If /etc/passwd is writable, you can add a root user! [ -w file ] tests write permission." \
+  "$result5")
+check_answer "/etc/passwd writable" "$result5" "${ans,,}" score
 
-# TASK 6
-echo -e "${BOLD}  TASK 6: Check cron jobs${NC}"
-echo -e "  Run: ${CYAN}ls /etc/cron.d/ | wc -l${NC}"
-echo -e "  How many files in /etc/cron.d/?"
-echo -ne "  Your answer: "
-read -r ans6
-expected6=$(ls /etc/cron.d/ 2>/dev/null | wc -l)
-check "/etc/cron.d count" "$expected6" "$ans6"
-echo ""
+# ── TASK 6 ───────────────────────────────────────────────────
+exp6=$(ls /etc/cron.d/ 2>/dev/null | wc -l)
+ans=$(ask_task 6 "Count scheduled cron jobs" \
+  "ls /etc/cron.d/ | wc -l" \
+  "Cron jobs run commands on a schedule. If a cron job runs a script YOU can write to → priv esc!" \
+  "$exp6")
+check_answer "/etc/cron.d count" "$exp6" "$ans" score
 
-# TASK 7
-echo -e "${BOLD}  TASK 7: Capabilities${NC}"
-echo -e "  Run: ${CYAN}getcap -r /usr/bin/ 2>/dev/null | wc -l${NC}"
-echo -e "  How many capabilities set in /usr/bin/?"
-echo -ne "  Your answer: "
-read -r ans7
-expected7=$(getcap -r /usr/bin/ 2>/dev/null | wc -l)
-check "capabilities count" "$expected7" "$ans7"
-echo ""
+# ── TASK 7 ───────────────────────────────────────────────────
+exp7=$(getcap -r /usr/bin/ 2>/dev/null | wc -l)
+ans=$(ask_task 7 "Check Linux capabilities" \
+  "getcap -r /usr/bin/ 2>/dev/null | wc -l" \
+  "Capabilities give specific root powers without full root. e.g. cap_net_raw lets ping work without root. Answer is a number." \
+  "$exp7")
+check_answer "capabilities count" "$exp7" "$ans" score
 
-# TASK 8
-echo -e "${BOLD}  TASK 8: Check for docker group${NC}"
-echo -e "  Run: ${CYAN}groups | grep -c docker || echo 0${NC}"
-echo -e "  Are you in the docker group? (yes/no)"
-echo -ne "  Your answer: "
-read -r ans8
+# ── TASK 8 ───────────────────────────────────────────────────
 result8=$(groups | grep -c docker 2>/dev/null || echo 0)
-check "docker group member" "$([ $result8 -gt 0 ] && echo 'yes' || echo 'no')" "${ans8,,}"
+ans=$(ask_task 8 "Check if you're in the docker group" \
+  "groups" \
+  "Being in the docker group = effectively root! 'groups' lists all your groups. Look for 'docker' in the output. yes or no?" \
+  "$([ $result8 -gt 0 ] && echo 'yes' || echo 'no')")
+if echo "${ans,,}" | grep -q "docker" || [ "${ans,,}" = "yes" -a $result8 -gt 0 ] || [ "${ans,,}" = "no" -a $result8 -eq 0 ]; then
+  echo -e "  ${GREEN}✅ CORRECT!${NC}"; score=$((score+1))
+elif [ "$ans" = "skip" ]; then
+  echo -e "  ${YELLOW}⏭  Skipped${NC}"
+else
+  echo -e "  ${RED}❌ Not quite — run 'groups' and check if docker appears${NC}"
+fi
 echo ""
 
-# TASK 9
-echo -e "${BOLD}  TASK 9: Which SUID binary is most useful for priv esc?${NC}"
-echo -e "  Options: (a) /usr/bin/ls  (b) /usr/bin/find  (c) /usr/bin/ping  (d) /usr/bin/cat"
-echo -e "  Hint: Check https://gtfobins.github.io"
-echo -ne "  Your answer (a/b/c/d): "
-read -r ans9
-check "find is best for priv esc via SUID" "b" "${ans9,,}"
-echo ""
+# ── TASK 9 ───────────────────────────────────────────────────
+ans=$(ask_task 9 "Which SUID binary is best for priv esc?" \
+  "find /usr/bin -perm -4000 -type f 2>/dev/null" \
+  "Check https://gtfobins.github.io — it lists exploitable SUID binaries. 'find' with -exec can run commands as root." \
+  "b")
+echo -e "  ${CYAN}  (a) /usr/bin/ls  (b) /usr/bin/find  (c) /usr/bin/ping  (d) /usr/bin/cat${NC}"
+check_answer "best SUID for priv esc" "b" "${ans,,}" score
 
-# TASK 10
-echo -e "${BOLD}  TASK 10: World-writable dirs${NC}"
-echo -e "  Run: ${CYAN}find /tmp /var/tmp -writable -type d 2>/dev/null | wc -l${NC}"
-echo -e "  How many world-writable dirs in /tmp and /var/tmp?"
-echo -ne "  Your answer: "
-read -r ans10
-expected10=$(find /tmp /var/tmp -writable -type d 2>/dev/null | wc -l)
-check "world-writable dirs" "$expected10" "$ans10"
-echo ""
+# ── TASK 10 ──────────────────────────────────────────────────
+exp10=$(find /tmp /var/tmp -writable -type d 2>/dev/null | wc -l)
+ans=$(ask_task 10 "Find world-writable directories" \
+  "find /tmp /var/tmp -writable -type d 2>/dev/null | wc -l" \
+  "World-writable dirs are great places to drop files during an attack or upload tools. /tmp is always writable." \
+  "$exp10")
+check_answer "world-writable dirs" "$exp10" "$ans" score
 
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-echo -e "${BOLD}  📊 DAY 12 RESULTS: $score/10${NC}"
-[ "$score" -ge 8 ] && echo -e "  ${GREEN}🏆 Excellent! You think like a pentester!${NC}"
-[ "$score" -ge 5 ] && [ "$score" -lt 8 ] && echo -e "  ${YELLOW}👍 Good! Practice more priv esc recon.${NC}"
-[ "$score" -lt 5 ] && echo -e "  ${RED}📖 Review the privilege escalation section.${NC}"
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-
-python3 -c "
-import json
-with open('$LAB_DIR/progress.json') as f: p=json.load(f)
-p['days']['day-12']['score']=$score
-p['days']['day-12']['status']='completed' if $score>=5 else 'attempted'
-import datetime; p['last_active']=str(datetime.date.today())
-with open('$LAB_DIR/progress.json','w') as f: json.dump(p,f,indent=2)
-" 2>/dev/null
+day_results $score $total "day-12" "$LAB_DIR"

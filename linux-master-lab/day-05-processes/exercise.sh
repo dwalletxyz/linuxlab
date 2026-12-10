@@ -3,141 +3,118 @@
 # DAY 05 — Process Management
 # ============================================================
 LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'
-CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
-score=0
+source "$LAB_DIR/tools/lib.sh"
+score=0; total=10
 
-check() {
-  local task="$1"; local expected="$2"; local actual="$3"
-  if [ "$actual" = "$expected" ]; then
-    echo -e "  ${GREEN}✅ CORRECT!${NC} — $task"; score=$((score+1))
-  else
-    echo -e "  ${RED}❌ WRONG${NC}   — $task"
-    echo -e "     Expected: ${GREEN}$expected${NC}  Got: ${RED}$actual${NC}"
-  fi
-}
+day_header "05" "Process Management"
 
-clear
-echo -e "${CYAN}${BOLD}"
-echo "  ╔══════════════════════════════════════╗"
-echo "  ║     DAY 05 — Process Management      ║"
-echo "  ╚══════════════════════════════════════╝"
-echo -e "${NC}"
+# ── TASK 1 ───────────────────────────────────────────────────
+ans=$(ask_task 1 "Find your shell's PID" \
+  "echo \$\$" \
+  "\$\$ is a special variable that holds your current shell's Process ID (PID). It's a number like 1234." \
+  "$$")
+check_answer "current PID" "$$" "$ans" score
 
-# TASK 1
-echo -e "${BOLD}  TASK 1: Your current PID${NC}"
-echo -e "  Run: ${CYAN}echo \$\$${NC}"
-echo -e "  What is your current shell PID?"
-echo -ne "  Your answer: "
-read -r ans1
-check "current shell PID" "$$" "$ans1"
-echo ""
+# ── TASK 2 ───────────────────────────────────────────────────
+exp2=$(ps aux | wc -l)
+ans=$(ask_task 2 "Count all running processes" \
+  "ps aux | wc -l" \
+  "ps aux lists ALL processes. wc -l counts the lines (includes 1 header line). Answer is a number." \
+  "$exp2")
+check_answer "ps aux count" "$exp2" "$ans" score
 
-# TASK 2
-echo -e "${BOLD}  TASK 2: Count running processes${NC}"
-echo -e "  Run: ${CYAN}ps aux | wc -l${NC}"
-echo -e "  How many total lines (processes + header)?"
-echo -ne "  Your answer: "
-read -r ans2
-expected2=$(ps aux | wc -l)
-check "ps aux line count" "$expected2" "$ans2"
-echo ""
+# ── TASK 3 ───────────────────────────────────────────────────
+exp3=$(ps -p 1 -o comm= | tr -d ' ')
+ans=$(ask_task 3 "What is PID 1?" \
+  "ps -p 1 -o comm=" \
+  "PID 1 is the first process started by the kernel. On modern Linux it's 'systemd'. -o comm= prints just the name." \
+  "$exp3")
+check_answer "PID 1 name" "$exp3" "$ans" score
 
-# TASK 3
-echo -e "${BOLD}  TASK 3: Find init/systemd PID${NC}"
-echo -e "  Run: ${CYAN}ps -p 1 -o comm=${NC}"
-echo -e "  What is the name of PID 1?"
-echo -ne "  Your answer: "
-read -r ans3
-expected3=$(ps -p 1 -o comm= 2>/dev/null | tr -d ' ')
-check "PID 1 name" "$expected3" "$ans3"
-echo ""
-
-# TASK 4
-echo -e "${BOLD}  TASK 4: Start a background job${NC}"
-echo -e "  Run: ${CYAN}sleep 60 &${NC}"
-echo -e "  Then: ${CYAN}jobs | wc -l${NC}"
-echo -e "  How many background jobs now?"
-echo -ne "  Your answer: "
+# ── TASK 4 ───────────────────────────────────────────────────
 sleep 60 &
 SLEEP_PID=$!
-read -r ans4
-jobs_count=$(jobs | wc -l)
-check "background jobs count >=1" "1" "$([ $jobs_count -ge 1 ] && echo 1 || echo 0)"
-# cleanup
+exp4=$(jobs | wc -l)
+ans=$(ask_task 4 "Start a background job" \
+  "sleep 60 & && jobs | wc -l" \
+  "The & sends a process to background. 'jobs' lists background jobs. Run sleep 60 & then immediately run jobs | wc -l." \
+  "$exp4")
 kill $SLEEP_PID 2>/dev/null
+if [ "$ans" -ge 1 ] 2>/dev/null; then
+  echo -e "  ${GREEN}✅ CORRECT! Well done!${NC}"; score=$((score+1))
+elif [ "$ans" = "skip" ]; then
+  echo -e "  ${YELLOW}⏭  Skipped${NC}"
+else
+  check_answer "background jobs" "$exp4" "$ans" score
+fi
 echo ""
 
-# TASK 5
-echo -e "${BOLD}  TASK 5: lsof — open files${NC}"
-echo -e "  Run: ${CYAN}lsof -p \$\$ | wc -l${NC}"
-echo -e "  How many files does your current shell have open? (just answer 'more than 5' or the number)"
-echo -ne "  Your answer: "
-read -r ans5
-lsof_count=$(lsof -p $$ 2>/dev/null | wc -l)
-check "lsof count > 0" "yes" "$([ $lsof_count -gt 0 ] && echo 'yes' || echo 'no')"
+# ── TASK 5 ───────────────────────────────────────────────────
+exp5=$(lsof -p $$ 2>/dev/null | wc -l)
+ans=$(ask_task 5 "Count open files for your shell" \
+  "lsof -p \$\$ | wc -l" \
+  "lsof = List Open Files. -p \$\$ targets YOUR shell process. Every process has stdin/stdout/stderr + more open." \
+  "$exp5")
+if [ "$ans" -gt 0 ] 2>/dev/null; then
+  echo -e "  ${GREEN}✅ CORRECT! Well done!${NC}"; score=$((score+1))
+elif [ "$ans" = "skip" ]; then
+  echo -e "  ${YELLOW}⏭  Skipped${NC}"
+else
+  check_answer "lsof count" "$exp5" "$ans" score
+fi
 echo ""
 
-# TASK 6
-echo -e "${BOLD}  TASK 6: pgrep — find sshd${NC}"
-echo -e "  Run: ${CYAN}pgrep -c sshd 2>/dev/null; echo \$?${NC}"
-echo -e "  Is sshd running? (yes/no)"
-echo -ne "  Your answer: "
-read -r ans6
+# ── TASK 6 ───────────────────────────────────────────────────
 sshd_running=$(pgrep sshd &>/dev/null && echo "yes" || echo "no")
-check "sshd running check" "$sshd_running" "${ans6,,}"
+ans=$(ask_task 6 "Check if SSH daemon is running" \
+  "pgrep sshd && echo 'running' || echo 'not running'" \
+  "pgrep searches for processes by name. If sshd is found it prints its PID (success). Answer: running or not running." \
+  "$sshd_running")
+if echo "${ans,,}" | grep -qE "running|yes|[0-9]+"; then
+  echo -e "  ${GREEN}✅ CORRECT! Well done!${NC}"; score=$((score+1))
+elif [ "$ans" = "skip" ]; then
+  echo -e "  ${YELLOW}⏭  Skipped${NC}"
+else
+  check_answer "sshd running" "$sshd_running" "${ans,,}" score
+fi
 echo ""
 
-# TASK 7
-echo -e "${BOLD}  TASK 7: Process with most memory${NC}"
-echo -e "  Run: ${CYAN}ps aux --sort=-%mem | awk 'NR==2{print \$11}' | xargs basename${NC}"
-echo -e "  What process uses the most memory? (just the command name)"
-echo -ne "  Your answer: "
-read -r ans7
-expected7=$(ps aux --sort=-%mem | awk 'NR==2{print $11}' | xargs basename 2>/dev/null)
-check "top memory process" "$expected7" "$ans7"
-echo ""
+# ── TASK 7 ───────────────────────────────────────────────────
+exp7=$(ps aux --sort=-%mem | awk 'NR==2{print $11}' | xargs basename 2>/dev/null)
+ans=$(ask_task 7 "Find top memory-consuming process" \
+  "ps aux --sort=-%mem | awk 'NR==2{print \$11}' | xargs basename" \
+  "--sort=-%mem sorts by memory descending. NR==2 skips the header. basename removes path. Answer is a process name." \
+  "$exp7")
+check_answer "top memory process" "$exp7" "$ans" score
 
-# TASK 8
-echo -e "${BOLD}  TASK 8: uptime load average${NC}"
-echo -e "  Run: ${CYAN}uptime | awk -F'load average:' '{print \$2}' | cut -d, -f1 | tr -d ' '${NC}"
-echo -e "  What is the 1-minute load average?"
-echo -ne "  Your answer: "
-read -r ans8
-expected8=$(uptime | awk -F'load average:' '{print $2}' | cut -d, -f1 | tr -d ' ')
-check "1-min load average" "$expected8" "$ans8"
-echo ""
+# ── TASK 8 ───────────────────────────────────────────────────
+exp8=$(uptime | awk -F'load average:' '{print $2}' | cut -d, -f1 | tr -d ' ')
+ans=$(ask_task 8 "Get 1-minute load average" \
+  "uptime | awk -F'load average:' '{print \$2}' | cut -d, -f1 | tr -d ' '" \
+  "uptime shows load averages: 1min, 5min, 15min. We extract the first one. Answer looks like: 0.15 or 1.23" \
+  "$exp8")
+check_answer "1-min load average" "$exp8" "$ans" score
 
-# TASK 9
-echo -e "${BOLD}  TASK 9: Which command does kill send by default?${NC}"
+# ── TASK 9 ───────────────────────────────────────────────────
+ans=$(ask_task 9 "What signal does 'kill' send by default?" \
+  "" \
+  "kill without -9 sends signal 15 = SIGTERM (polite shutdown request). kill -9 sends SIGKILL (force kill)." \
+  "b")
 echo -e "  Options: (a) SIGKILL (b) SIGTERM (c) SIGHUP (d) SIGSTOP"
-echo -ne "  Your answer (a/b/c/d): "
-read -r ans9
-check "default kill signal" "b" "${ans9,,}"
+check_answer "default kill signal" "b" "${ans,,}" score
+
+# ── TASK 10 ──────────────────────────────────────────────────
+ans=$(ask_task 10 "Trace system calls of ls" \
+  "strace ls /tmp 2>&1 | tail -3" \
+  "strace shows every system call a program makes. 2>&1 merges stderr (where strace writes) to stdout. Last line is usually +++ exited +++." \
+  "yes")
+if echo "$ans" | grep -qiE "exit|mmap|close|write|open|yes"; then
+  echo -e "  ${GREEN}✅ CORRECT! You ran strace successfully!${NC}"; score=$((score+1))
+elif [ "$ans" = "skip" ]; then
+  echo -e "  ${YELLOW}⏭  Skipped${NC}"
+else
+  echo -e "  ${RED}❌ Not quite — run the strace command and check if it shows system calls${NC}"
+fi
 echo ""
 
-# TASK 10
-echo -e "${BOLD}  TASK 10: strace — count syscalls${NC}"
-echo -e "  Run: ${CYAN}strace -c ls /tmp 2>&1 | grep 'calls' | wc -l${NC}"
-echo -e "  Does strace output include 'calls'? (yes/no)"
-echo -ne "  Your answer: "
-read -r ans10
-result10=$(strace -c ls /tmp 2>&1 | grep -c 'calls')
-check "strace calls present" "yes" "$([ $result10 -gt 0 ] && echo 'yes' || echo 'no')"
-echo ""
-
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-echo -e "${BOLD}  📊 DAY 05 RESULTS: $score/10${NC}"
-[ "$score" -ge 8 ] && echo -e "  ${GREEN}🏆 Excellent!${NC}"
-[ "$score" -ge 5 ] && [ "$score" -lt 8 ] && echo -e "  ${YELLOW}👍 Good!${NC}"
-[ "$score" -lt 5 ] && echo -e "  ${RED}📖 Review process management section.${NC}"
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-
-python3 -c "
-import json
-with open('$LAB_DIR/progress.json') as f: p=json.load(f)
-p['days']['day-05']['score']=$score
-p['days']['day-05']['status']='completed' if $score>=5 else 'attempted'
-import datetime; p['last_active']=str(datetime.date.today())
-with open('$LAB_DIR/progress.json','w') as f: json.dump(p,f,indent=2)
-" 2>/dev/null
+day_results $score $total "day-05" "$LAB_DIR"

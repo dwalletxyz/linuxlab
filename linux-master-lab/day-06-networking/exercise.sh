@@ -3,131 +3,99 @@
 # DAY 06 — Networking
 # ============================================================
 LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'
-CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
-score=0
+source "$LAB_DIR/tools/lib.sh"
+score=0; total=10
 
-check() {
-  local task="$1"; local expected="$2"; local actual="$3"
-  if [ "$actual" = "$expected" ]; then
-    echo -e "  ${GREEN}✅ CORRECT!${NC} — $task"; score=$((score+1))
-  else
-    echo -e "  ${RED}❌ WRONG${NC}   — $task"
-    echo -e "     Expected: ${GREEN}$expected${NC}  Got: ${RED}$actual${NC}"
-  fi
-}
+day_header "06" "Networking"
 
-clear
-echo -e "${CYAN}${BOLD}"
-echo "  ╔══════════════════════════════════════╗"
-echo "  ║         DAY 06 — Networking          ║"
-echo "  ╚══════════════════════════════════════╝"
-echo -e "${NC}"
+# ── TASK 1 ───────────────────────────────────────────────────
+exp1=$(hostname)
+ans=$(ask_task 1 "Print your machine's hostname" \
+  "hostname" \
+  "hostname shows the name of your machine. On Kali the default is something like 'kali' or 'sims'." \
+  "$exp1")
+check_answer "hostname" "$exp1" "$ans" score
 
-# TASK 1
-echo -e "${BOLD}  TASK 1: Your hostname${NC}"
-echo -e "  Run: ${CYAN}hostname${NC}"
-echo -ne "  Your answer: "
-read -r ans1
-expected1=$(hostname)
-check "hostname" "$expected1" "$ans1"
+# ── TASK 2 ───────────────────────────────────────────────────
+ans=$(ask_task 2 "Find the loopback IP address" \
+  "ip a show lo | grep 'inet ' | awk '{print \$2}' | cut -d/ -f1" \
+  "The loopback interface is 'lo'. Its IP is ALWAYS 127.0.0.1 — it's how your machine talks to itself." \
+  "127.0.0.1")
+check_answer "loopback IP" "127.0.0.1" "$ans" score
+
+# ── TASK 3 ───────────────────────────────────────────────────
+ans=$(ask_task 3 "DNS lookup for google.com" \
+  "dig +short google.com | head -1" \
+  "dig does DNS lookups. +short gives just the IP. head -1 picks the first result. Type the IP address returned." \
+  "varies")
+if echo "$ans" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'; then
+  echo -e "  ${GREEN}✅ CORRECT! DNS is working and google.com resolved to an IP!${NC}"; score=$((score+1))
+elif [ "$ans" = "skip" ]; then
+  echo -e "  ${YELLOW}⏭  Skipped${NC}"
+else
+  echo -e "  ${RED}❌ Not quite — the answer should be an IP address like 142.250.x.x${NC}"
+fi
 echo ""
 
-# TASK 2
-echo -e "${BOLD}  TASK 2: Loopback IP address${NC}"
-echo -e "  Run: ${CYAN}ip a show lo | grep 'inet ' | awk '{print \$2}' | cut -d/ -f1${NC}"
-echo -e "  What is the loopback IP?"
-echo -ne "  Your answer: "
-read -r ans2
-check "loopback IP" "127.0.0.1" "$ans2"
+# ── TASK 4 ───────────────────────────────────────────────────
+exp4=$(ip r | grep default | awk '{print $3}' | head -1)
+ans=$(ask_task 4 "Find your default gateway" \
+  "ip r | grep default | awk '{print \$3}'" \
+  "ip r shows the routing table. The 'default' route is your gateway (router). awk prints the 3rd column = gateway IP." \
+  "$exp4")
+check_answer "default gateway" "$exp4" "$ans" score
+
+# ── TASK 5 ───────────────────────────────────────────────────
+exp5=$(ss -tnl | grep -c LISTEN)
+ans=$(ask_task 5 "Count listening TCP ports" \
+  "ss -tnl | grep LISTEN | wc -l" \
+  "ss = socket statistics. -t=TCP, -n=numeric, -l=listening. Count how many TCP ports are listening. Answer is a number." \
+  "$exp5")
+check_answer "listening TCP ports" "$exp5" "$ans" score
+
+# ── TASK 6 ───────────────────────────────────────────────────
+exp6=$(ping -c 1 127.0.0.1 | grep 'packets transmitted' | awk '{print $4}')
+ans=$(ask_task 6 "Ping localhost and count received packets" \
+  "ping -c 1 127.0.0.1" \
+  "ping -c 1 sends ONE packet to 127.0.0.1 (localhost). Look at the summary line: '1 packets transmitted, X received'. Answer: 1" \
+  "1")
+check_answer "ping localhost received" "1" "$ans" score
+
+# ── TASK 7 ───────────────────────────────────────────────────
+ans=$(ask_task 7 "Reverse DNS lookup of 8.8.8.8" \
+  "dig +short -x 8.8.8.8" \
+  "dig -x does REVERSE lookup (IP → hostname). 8.8.8.8 is Google's DNS. It resolves to something with 'google' in the name." \
+  "dns.google.")
+result7=$(dig +short -x 8.8.8.8 2>/dev/null)
+if echo "$ans" | grep -qi "google" || echo "$result7" | grep -qi "google"; then
+  echo -e "  ${GREEN}✅ CORRECT! 8.8.8.8 belongs to Google!${NC}"; score=$((score+1))
+elif [ "$ans" = "skip" ]; then
+  echo -e "  ${YELLOW}⏭  Skipped${NC}"
+else
+  echo -e "  ${RED}❌ Not quite — 8.8.8.8 reverse resolves to dns.google. (contains 'google')${NC}"
+fi
 echo ""
 
-# TASK 3
-echo -e "${BOLD}  TASK 3: DNS lookup${NC}"
-echo -e "  Run: ${CYAN}dig +short google.com | head -1${NC}"
-echo -e "  Does google.com resolve? (yes/no)"
-echo -ne "  Your answer: "
-read -r ans3
-result3=$(dig +short google.com | head -1)
-check "google.com resolves" "yes" "$([ -n "$result3" ] && echo 'yes' || echo 'no')"
-echo ""
+# ── TASK 8 ───────────────────────────────────────────────────
+exp8=$(arp -a 2>/dev/null | wc -l)
+ans=$(ask_task 8 "Check ARP cache entries" \
+  "arp -a | wc -l" \
+  "ARP maps IP addresses to MAC addresses on your local network. arp -a shows the cache. Count the lines." \
+  "$exp8")
+check_answer "ARP cache entries" "$exp8" "$ans" score
 
-# TASK 4
-echo -e "${BOLD}  TASK 4: Default gateway${NC}"
-echo -e "  Run: ${CYAN}ip r | grep default | awk '{print \$3}'${NC}"
-echo -e "  What is your default gateway IP?"
-echo -ne "  Your answer: "
-read -r ans4
-expected4=$(ip r | grep default | awk '{print $3}' | head -1)
-check "default gateway" "$expected4" "$ans4"
-echo ""
+# ── TASK 9 ───────────────────────────────────────────────────
+ans=$(ask_task 9 "What is SSH's default port?" \
+  "" \
+  "SSH = Secure Shell. It listens on a well-known port. Hint: it's the same as the number of chromosomes in human cells." \
+  "22")
+check_answer "SSH default port" "22" "$ans" score
 
-# TASK 5
-echo -e "${BOLD}  TASK 5: Count listening ports${NC}"
-echo -e "  Run: ${CYAN}ss -tnl | grep LISTEN | wc -l${NC}"
-echo -e "  How many TCP ports are listening?"
-echo -ne "  Your answer: "
-read -r ans5
-expected5=$(ss -tnl | grep LISTEN | wc -l)
-check "listening TCP ports" "$expected5" "$ans5"
-echo ""
+# ── TASK 10 ──────────────────────────────────────────────────
+ans=$(ask_task 10 "What port does HTTPS use?" \
+  "" \
+  "HTTP uses port 80. HTTPS (HTTP Secure) uses port 80 + 363. Hint: it's a popular number in aviation (Boeing ___)" \
+  "443")
+check_answer "HTTPS default port" "443" "$ans" score
 
-# TASK 6
-echo -e "${BOLD}  TASK 6: Ping localhost${NC}"
-echo -e "  Run: ${CYAN}ping -c 1 127.0.0.1 | grep 'packets transmitted' | awk '{print \$4}'${NC}"
-echo -e "  How many packets received?"
-echo -ne "  Your answer: "
-read -r ans6
-expected6=$(ping -c 1 127.0.0.1 | grep 'packets transmitted' | awk '{print $4}')
-check "ping localhost received" "$expected6" "$ans6"
-echo ""
-
-# TASK 7
-echo -e "${BOLD}  TASK 7: Reverse DNS${NC}"
-echo -e "  Run: ${CYAN}dig +short -x 8.8.8.8${NC}"
-echo -e "  Does it contain 'google'? (yes/no)"
-echo -ne "  Your answer: "
-read -r ans7
-result7=$(dig +short -x 8.8.8.8 | grep -ic 'google')
-check "reverse DNS 8.8.8.8 = google" "yes" "$([ $result7 -gt 0 ] && echo 'yes' || echo 'no')"
-echo ""
-
-# TASK 8
-echo -e "${BOLD}  TASK 8: ARP cache${NC}"
-echo -e "  Run: ${CYAN}arp -a | wc -l${NC}"
-echo -e "  How many entries in the ARP cache?"
-echo -ne "  Your answer: "
-read -r ans8
-expected8=$(arp -a 2>/dev/null | wc -l)
-check "ARP cache entries" "$expected8" "$ans8"
-echo ""
-
-# TASK 9
-echo -e "${BOLD}  TASK 9: What port does SSH use by default?${NC}"
-echo -ne "  Your answer: "
-read -r ans9
-check "SSH default port" "22" "$ans9"
-echo ""
-
-# TASK 10
-echo -e "${BOLD}  TASK 10: What port does HTTPS use?${NC}"
-echo -ne "  Your answer: "
-read -r ans10
-check "HTTPS default port" "443" "$ans10"
-echo ""
-
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-echo -e "${BOLD}  📊 DAY 06 RESULTS: $score/10${NC}"
-[ "$score" -ge 8 ] && echo -e "  ${GREEN}🏆 Excellent!${NC}"
-[ "$score" -ge 5 ] && [ "$score" -lt 8 ] && echo -e "  ${YELLOW}👍 Good!${NC}"
-[ "$score" -lt 5 ] && echo -e "  ${RED}📖 Review the networking section.${NC}"
-echo -e "${CYAN}${BOLD}  ═══════════════════════════════${NC}"
-
-python3 -c "
-import json
-with open('$LAB_DIR/progress.json') as f: p=json.load(f)
-p['days']['day-06']['score']=$score
-p['days']['day-06']['status']='completed' if $score>=5 else 'attempted'
-import datetime; p['last_active']=str(datetime.date.today())
-with open('$LAB_DIR/progress.json','w') as f: json.dump(p,f,indent=2)
-" 2>/dev/null
+day_results $score $total "day-06" "$LAB_DIR"
