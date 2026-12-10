@@ -2,7 +2,7 @@
   "id": "FEAT-003",
   "type": "docs",
   "description": "Translate the 4 English medium-lab docs into French (fr) and Indonesian (id). Depends on FEAT-001 (English sources) and FEAT-002 (viewer keys — not strictly required to write files, but the FEAT order guarantees end-state verification). Creates 8 files: translations/fr/medium-*.md and translations/id/medium-*.md.",
-  "status": "pending",
+  "status": "completed",
   "steps": [
     "Read /home/hakara/Documents/auto-linux/linux-master-lab/day-10-crypto/translations/fr/btc-features.md and id/btc-features.md to match each language's existing translation style (how headings, tables, and key terms are handled).",
     "For each of fr and id, write medium-overview.md, medium-bitcoin.md, medium-ethereum.md, medium-solana.md by translating the English sources from translations/en/ — translate all prose, headings, table headers, and key-term explanations; KEEP code blocks, commands, hex outputs, addresses, and inline code in English verbatim.",
@@ -20,5 +20,5 @@
     "curl matrix: server started, GET /fr/medium-overview /fr/medium-bitcoin /fr/medium-ethereum /fr/medium-solana /id/medium-overview /id/medium-bitcoin /id/medium-ethereum /id/medium-solana — all 200, body contains translated prose (e.g. French title text), and none contain the fallback notice 'showing English'"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "findings": "All 8 files written (fr/id × overview/bitcoin/ethereum/solana), full-structure translations, not stubs. Line counts vs English source: fr 201/321/324/299 vs en 194/311/316/289; id 196/316/319/291 — all ≥100% of source length. All code fences byte-identical to the English sources (verified programmatically: extracted every fenced block from each translation and diffed against translations/en; also grepped fences for French/Indonesian function words — zero hits, including comments inside fences which are kept in English). Technical terms (P2PKH, BIP39, keccak256, RLP, EIP-712, PDA, Borsh, Ed25519, compact-u16) left untranslated per existing fr/id style. Curl matrix on the running server (port 8765): all 8 URLs (fr/id × 4 medium docs) return HTTP 200, contain translated prose (e.g. 'Laboratoire de Cryptographie Blockchain Niveau Intermédiaire', 'Panduan Belajar Laboratorium Menengah'), emit no 'showing English' fallback notice, and render with lang=\"fr\"/lang=\"id\" body attributes. Note: one initial fr/medium-ethereum.md table cell had a broken `maxFeePerGas` inline-code backtick, fixed before commit."
 }
