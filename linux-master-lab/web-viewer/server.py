@@ -17,6 +17,7 @@ LAB_DIR   = Path(__file__).parent.parent
 TRANS_DIR = LAB_DIR / "day-10-crypto" / "translations"
 
 LANGUAGES = {
+    "en": {"name": "English",       "english": "English",   "flag": "🇬🇧"},
     "km": {"name": "ភាសាខ្មែរ", "english": "Khmer",      "flag": "🇰🇭"},
     "id": {"name": "Bahasa Indonesia","english":"Indonesian","flag": "🇮🇩"},
     "ja": {"name": "日本語",         "english": "Japanese", "flag": "🇯🇵"},
@@ -36,6 +37,10 @@ DOCS = {
     "btc-features":    "Bitcoin Full Features",
     "eth-features":    "Ethereum Full Features",
     "sol-features":    "Solana Full Features",
+    "medium-overview":  "Medium Lab Overview",
+    "medium-bitcoin":   "Bitcoin Medium Lab",
+    "medium-ethereum":  "Ethereum Medium Lab",
+    "medium-solana":    "Solana Medium Lab",
 }
 
 DOC_ICONS = {
@@ -49,12 +54,17 @@ DOC_ICONS = {
     "btc-features":    "₿",
     "eth-features":    "Ξ",
     "sol-features":    "◎",
+    "medium-overview":  "🧭",
+    "medium-bitcoin":   "₿",
+    "medium-ethereum":  "Ξ",
+    "medium-solana":    "◎",
 }
 
 DOC_GROUPS = {
     "🔐 Cryptography Notes":   ["crypto-basics","bitcoin-crypto","ethereum-crypto","solana-crypto"],
     "📁 Lab Documents":        ["lab-readme","day10-readme","cheatsheet"],
     "⛓ Blockchain Features":  ["btc-features","eth-features","sol-features"],
+    "🧪 Medium Lab (Deeper)": ["medium-overview","medium-bitcoin","medium-ethereum","medium-solana"],
 }
 
 HTML_TEMPLATE = """\
@@ -458,6 +468,13 @@ def build_nav_links(active_lang, active_doc):
         links.append('</div>')
     return "\n".join(links)
 
+def count_docs(code):
+    """Number of .md translation files for a language code (0 if dir missing)."""
+    try:
+        return sum(1 for _ in (TRANS_DIR / code).glob("*.md"))
+    except OSError:
+        return 0
+
 def render_home():
     cards = []
     for code, info in LANGUAGES.items():
@@ -466,7 +483,7 @@ def render_home():
             f'<div class="card-flag">{info["flag"]}</div>'
             f'<div class="card-name">{info["name"]}</div>'
             f'<div class="card-en">{info["english"]}</div>'
-            f'<div class="card-count">10 documents</div>'
+            f'<div class="card-count">{count_docs(code)} documents</div>'
             f'</a>'
         )
     return (
@@ -573,18 +590,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
 
         md_file = TRANS_DIR / lang_code / f"{doc_key}.md"
+        fallback = False
         if not md_file.exists():
-            self.send_html(
-                f'<div style="padding:40px;color:#e6edf3;font-family:sans-serif">'
-                f'<h2>Translation not available</h2>'
-                f'<p style="color:#8b949e">File: {md_file}</p></div>',
-                404
-            )
-            return
+            en_file = TRANS_DIR / "en" / f"{doc_key}.md"
+            if en_file.exists():
+                md_file  = en_file
+                fallback = True
+            else:
+                self.send_html(
+                    f'<div style="padding:40px;color:#e6edf3;font-family:sans-serif">'
+                    f'<h2>Translation not available</h2>'
+                    f'<p style="color:#8b949e">File: {md_file}</p></div>',
+                    404
+                )
+                return
 
         md_text  = md_file.read_text(encoding="utf-8")
         body_md  = md_to_html(md_text)
-        body_html = f'<article class="md-body" lang="{lang_code}">{body_md}</article>'
+        notice = ""
+        if fallback:
+            lang_name = LANGUAGES[lang_code]["english"]
+            notice = (
+                f'<div style="margin-bottom:20px;padding:10px 16px;'
+                f'background:rgba(210,153,34,.08);border:1px solid var(--border);'
+                f'border-left:3px solid #d29922;border-radius:0 8px 8px 0;'
+                f'color:#d29922;font-size:14px;">'
+                f'⚠️ This document is not yet translated in {lang_name} — showing English.</div>'
+            )
+        content_lang = "en" if fallback else lang_code
+        body_html = f'{notice}<article class="md-body" lang="{content_lang}">{body_md}</article>'
         title = f'{DOC_ICONS.get(doc_key,"")} {DOCS[doc_key]}'
         html  = build_page(lang_code, doc_key, body_html, title)
         self.send_html(html)

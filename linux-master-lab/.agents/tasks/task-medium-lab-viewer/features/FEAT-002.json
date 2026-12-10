@@ -24,5 +24,6 @@
     "cd web-viewer && python3 server.py & sleep 1; curl -s -o /dev/null -w '%{http_code}\\n' http://localhost:8765/ ; curl -s -o /dev/null -w '%{http_code}\\n' http://localhost:8765/en/medium-overview ; curl -s http://localhost:8765/en/medium-bitcoin | head -c 400 ; kill %1"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "status": "completed",
+  "findings": "Implemented in web-viewer/server.py: added 4 medium-lab DOCS/DOC_ICONS entries and the '🧪 Medium Lab (Deeper)' DOC_GROUP; added 'en' as first LANGUAGES entry; render_home() now uses count_docs(code) (dynamic .md count) instead of hardcoded '10 documents'; do_GET falls back to translations/en/<key>.md with a visible '⚠️ not yet translated in <lang> — showing English' notice and lang=\"en\" on the article; 404 preserved when neither exists. Verified: ast.parse OK; server started on 8765 (initially blocked by a stale leftover server on 8765 that exited on its own; port was then free); /, /en/medium-overview, /en/medium-bitcoin, /en/medium-ethereum, /en/medium-solana, /km/medium-overview, /fr/btc-features, /km/crypto-basics all 200; /km/medium-overview shows the Khmer fallback notice with English content; /fr/btc-features renders as French. Note: en/ currently contains only the 4 medium docs, so the English card shows '4 documents' and the original 10 docs 404 under /en (English sources for them are not in the repo — only notes/*.md (4) + cheatsheet exist; copying those into translations/en/ would be a separate FEAT). Counts will update automatically as later FEATs add translations."
 }
